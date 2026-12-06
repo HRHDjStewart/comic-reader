@@ -1,0 +1,149 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Comic Reader</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111318">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#111318;--card:#1b1e26;--tx:#eceef4;--mu:#8b91a3;--ac:#7c6cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid #2a2e3a;border-radius:10px;padding:8px 14px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}
+header{position:sticky;top:0;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(17,19,24,.92);backdrop-filter:blur(10px)}
+h1{font-size:20px;margin:0 auto 0 0}
+#q{flex:1 1 200px;min-width:0;padding:9px 14px;border-radius:10px;border:1px solid #2a2e3a;background:var(--card);color:var(--tx);font:inherit;order:3}
+main{padding:4px 14px 40px}
+h2{font-size:14px;color:var(--mu);margin:22px 0 10px;font-weight:600;letter-spacing:.03em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.card{position:relative;cursor:pointer}
+.cv{aspect-ratio:2/3;background:var(--card);border-radius:10px;overflow:hidden;box-shadow:0 4px 14px #0006}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.card b{display:block;margin-top:6px;font-size:13px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pr{height:3px;background:#2a2e3a;border-radius:3px;margin-top:5px}.pr i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.x{position:absolute;top:5px;right:5px;padding:2px 8px;border-radius:20px;background:#000a;border:0;font-size:16px}
+#empty{text-align:center;color:var(--mu);padding:60px 20px}
+#rd{position:fixed;inset:0;background:#000;z-index:10;touch-action:none;user-select:none}
+#rd[hidden],[hidden]{display:none!important}
+#stage{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
+#pg{max-width:100%;max-height:100%;object-fit:contain;will-change:transform;pointer-events:none;-webkit-user-drag:none}
+.bar{position:absolute;left:0;right:0;z-index:2;display:flex;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(#000c,#0000);transition:opacity .25s}
+.bar.top{top:0;padding-top:calc(10px + env(safe-area-inset-top))}
+.bar.bot{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
+.hide .bar{opacity:0;pointer-events:none}
+#ttl{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sl{flex:1;accent-color:var(--ac)}
+#ld,#toast{position:fixed;left:50%;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:20px;z-index:20;font-size:13px;max-width:90%}
+#ld{top:50%}#toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+</style></head><body>
+<div id="lib"><header><h1>📚 Comics</h1><button id="inst" hidden>Install</button><button id="bf" class="p">Add folder</button><button id="bi">Add files</button><input id="q" type="search" placeholder="Search comics…"></header>
+<main id="main"></main></div>
+<div id="rd" hidden class="hide"><div id="stage"><img id="pg" alt=""></div>
+<div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
+<div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
+<input type="file" id="fi" multiple hidden accept=".pdf,.cbz,.cbr,.zip,image/jpeg,image/png,image/webp">
+<input type="file" id="fd" webkitdirectory multiple hidden><div id="toast" hidden></div>
+<script>
+const $=s=>document.querySelector(s),ls=localStorage,IMG=/\.(jpe?g|png|webp|gif)$/i;
+const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CDN={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',wk:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',zip:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'};
+const loaded={};const lib_=(k,g)=>window[g]?Promise.resolve():(loaded[k]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=CDN[k];s.onload=ok;s.onerror=()=>no(Error('Could not load '+k+' library (needs internet once)'));document.head.appendChild(s)}));
+// storage
+const db=new Promise((ok,no)=>{const r=indexedDB.open('comics',1);r.onupgradeneeded=()=>{r.result.createObjectStore('m',{keyPath:'id'});r.result.createObjectStore('b',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idb=async(st,mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})};
+let toastT;const toast=(m,ms=0)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.hidden=true,ms)};
+// document openers: {n, get(i,width)->Blob}
+async function openDoc(type,blobs){
+ if(type==='img')return{n:blobs.length,get:async i=>blobs[i]};
+ const b=blobs[0];
+ if(type==='pdf'){await lib_('pdf','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc=CDN.wk;
+  const pdf=await pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
+  return{n:pdf.numPages,get:async(i,w)=>{const p=await pdf.getPage(i+1),v=p.getViewport({scale:1});
+   const s=Math.min(3.5,(w||Math.min(2400,innerWidth*devicePixelRatio*1.6))/v.width),vp=p.getViewport({scale:s});
+   const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+   await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return new Promise(r=>c.toBlob(r,'image/jpeg',.9))}}}
+ const buf=await b.arrayBuffer(),h=new Uint8Array(buf,0,4);
+ if(h[0]===0x52&&h[1]===0x61)throw Error('true RAR archive: re-save as CBZ (many CBRs are plain ZIPs and work fine)');
+ await lib_('zip','JSZip');const z=await JSZip.loadAsync(buf);
+ const names=Object.keys(z.files).filter(n=>!z.files[n].dir&&IMG.test(n)&&!/__MACOSX|\/\./.test(n)).sort(nat);
+ if(!names.length)throw Error('no images found');
+ return{n:names.length,get:async i=>z.file(names[i]).async('blob')};
+}
+async function thumb(blob){const bm=await createImageBitmap(blob),w=280,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
+// import
+async function walk(dh,path,out){for await(const[n,h]of dh.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory')await walk(h,path+n+'/',out);else{const f=await h.getFile();f._p=path+n;out.push(f)}}}
+async function ingest(files){
+ const comics=[],imgs={};
+ for(const f of files){const p=f.webkitRelativePath||f._p||f.name,ext=(p.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),dir=p.split('/').slice(0,-1).join(' / ')||'Library';
+  if(['pdf','cbz','cbr','zip'].includes(ext))comics.push({id:p+'|'+f.size,name:f.name.replace(/\.\w+$/,''),folder:dir,type:ext==='pdf'?'pdf':'zip',blobs:[f]});
+  else if(IMG.test(p))(imgs[dir]??=[]).push({f,p})}
+ for(const d in imgs){const a=imgs[d].sort((x,y)=>nat(x.p,y.p));comics.push({id:'img:'+d+'|'+a.length+'|'+a.reduce((s,x)=>s+x.f.size,0),name:d==='Library'?'Loose images':d.split(' / ').pop(),folder:d,type:'img',blobs:a.map(x=>x.f)})}
+ if(!comics.length)return toast('No supported comics found',3000);
+ const fail=[];let k=0;
+ for(const c of comics){toast(`Importing ${++k}/${comics.length}: ${c.name}`);if(lib.some(m=>m.id===c.id))continue;
+  try{const d=await openDoc(c.type,c.blobs),cover=await thumb(await d.get(0,300));
+   await idb('b','readwrite',s=>s.put({id:c.id,blobs:c.blobs}));
+   await idb('m','readwrite',s=>s.put({id:c.id,name:c.name,folder:c.folder,type:c.type,n:d.n,cover}));
+   lib=await idb('m','readonly',s=>s.getAll());render()}catch(e){fail.push(c.name+' ('+e.message+')')}}
+ toast(fail.length?'Skipped: '+fail.join('; '):'Import complete',fail.length?7000:2500);
+ navigator.storage?.persist?.();
+}
+// library
+let lib=[];const covers=new Map();
+const cardH=m=>{if(!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const p=+ls['pg:'+m.id]||0;
+ return`<div class="card" data-id="${esc(m.id)}"><div class="cv"><img src="${covers.get(m.id)}" loading="lazy" alt=""></div><button class="x" data-x="${esc(m.id)}" title="Remove">×</button><b>${esc(m.name)}</b><div class="pr"><i style="width:${m.n>1?Math.round(p/(m.n-1)*100):0}%"></i></div></div>`};
+function render(){const q=$('#q').value.toLowerCase().trim(),f=lib.filter(m=>!q||(m.name+' '+m.folder).toLowerCase().includes(q)).sort((a,b)=>nat(a.name,b.name)),g={};
+ f.forEach(m=>(g[m.folder]??=[]).push(m));let h='';const last=lib.find(m=>m.id===ls.last);
+ if(last&&!q)h+=`<h2>CONTINUE READING</h2><div class="grid">${cardH(last)}</div>`;
+ for(const k of Object.keys(g).sort(nat))h+=`<h2>${esc(k)} · ${g[k].length}</h2><div class="grid">${g[k].map(cardH).join('')}</div>`;
+ $('#main').innerHTML=h||`<div id="empty"><div style="font-size:48px">📖</div><p>${lib.length?'No comics match your search.':'Your library is empty.<br>Add a folder or files to start reading.<br>PDF · CBZ · CBR · ZIP · JPG · PNG · WebP'}</p></div>`}
+$('#main').onclick=async e=>{const x=e.target.dataset.x;
+ if(x){if(confirm('Remove this comic from the library?')){await idb(['m','b'],'readwrite',()=>0).catch(()=>0);await idb('m','readwrite',s=>s.delete(x));await idb('b','readwrite',s=>s.delete(x));delete ls['pg:'+x];lib=lib.filter(m=>m.id!==x);render()}return}
+ const c=e.target.closest('.card');if(c)openComic(c.dataset.id)};
+$('#q').oninput=render;
+$('#bi').onclick=()=>$('#fi').click();
+$('#bf').onclick=async()=>{if(window.showDirectoryPicker){try{const d=await showDirectoryPicker(),out=[];toast('Scanning folder…');await walk(d,d.name+'/',out);ingest(out)}catch(e){if(e.name!=='AbortError')toast(e.message,3000)}}else $('#fd').click()};
+$('#fi').onchange=$('#fd').onchange=e=>{const f=[...e.target.files];e.target.value='';ingest(f)};
+// reader
+let cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),stage=$('#stage'),rd=$('#rd');
+const apply=()=>pg.style.transform=`translate(${X}px,${Y}px) scale(${S})`;
+function clamp(){const w=pg.clientWidth*(S-1)/2+stage.clientWidth*0,mx=Math.max(0,(pg.clientWidth*S-stage.clientWidth)/2),my=Math.max(0,(pg.clientHeight*S-stage.clientHeight)/2);X=Math.max(-mx,Math.min(mx,X));Y=Math.max(-my,Math.min(my,Y));if(S===1)X=Y=0}
+function zoom(n,cx=0,cy=0){n=Math.max(1,Math.min(6,n));X=cx-(cx-X)*n/S;Y=cy-(cy-Y)*n/S;S=n;clamp();apply()}
+async function openComic(id){const m=lib.find(x=>x.id===id);$('#ld').hidden=false;rd.hidden=false;
+ try{const r=await idb('b','readonly',s=>s.get(id));doc=await openDoc(m.type,r.blobs);cur=m;ls.last=id;
+  $('#ttl').textContent=m.name;$('#sl').max=doc.n;urls.clear();history.pushState({r:1},'');
+  await show(Math.min(+ls['pg:'+id]||0,doc.n-1));rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
+ catch(e){toast('Cannot open: '+e.message,4000);closeRd(true)}}
+async function load(i){if(!urls.has(i))urls.set(i,doc.get(i).then(b=>URL.createObjectURL(b)));return urls.get(i)}
+async function show(i){if(!doc)return;i=Math.max(0,Math.min(doc.n-1,i));const t=++tok;$('#ld').hidden=false;
+ const u=await load(i);if(t!==tok)return;pi=i;pg.src=u;S=1;X=Y=0;apply();$('#ld').hidden=true;
+ $('#sl').value=i+1;$('#pn').textContent=`${i+1} / ${doc.n}`;ls['pg:'+cur.id]=i;
+ for(const[k,v]of urls)if(Math.abs(k-i)>2){urls.delete(k);v.then(URL.revokeObjectURL)}
+ if(i+1<doc.n)load(i+1);if(i>0)load(i-1)}
+function closeRd(fromPop){if(rd.hidden)return;rd.hidden=true;doc=null;cur=null;tok++;pg.removeAttribute('src');urls.clear();if(document.fullscreenElement)document.exitFullscreen();if(!fromPop&&history.state?.r)history.back();render()}
+addEventListener('popstate',()=>closeRd(true));
+$('#back').onclick=()=>closeRd();$('#zi').onclick=()=>zoom(S*1.4);$('#zo').onclick=()=>zoom(S/1.4);
+$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():rd.requestFullscreen?.();
+$('#sl').oninput=e=>show(+e.target.value-1);
+addEventListener('keydown',e=>{if(rd.hidden)return;const k=e.key;
+ if(k==='ArrowRight'||k==='PageDown'||k===' ')show(pi+1);else if(k==='ArrowLeft'||k==='PageUp')show(pi-1);
+ else if(k==='Home')show(0);else if(k==='End')show(1e9);else if(k==='+'||k==='=')zoom(S*1.3);else if(k==='-')zoom(S/1.3);
+ else if(k==='0')zoom(1);else if(k==='Escape')closeRd();else if(k==='f')$('#fs').click();else return;e.preventDefault()});
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoom(S*Math.exp(-e.deltaY/300),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
+const P=new Map();let g,lastTap=0,tapT;const dist=()=>{const a=[...P.values()];return a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0};
+const base=e=>g={x:e.clientX,y:e.clientY,t:Date.now(),X,Y,S,d:dist(),mv:0};
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);base(e)};
+stage.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const dx=e.clientX-g.x,dy=e.clientY-g.y;g.mv=Math.max(g.mv,Math.hypot(dx,dy));
+ if(P.size>1&&g.d){S=Math.max(1,Math.min(6,g.S*dist()/g.d));clamp();apply()}else if(S>1&&P.size===1){X=g.X+dx;Y=g.Y+dy;clamp();apply()}};
+stage.onpointerup=stage.onpointercancel=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);
+ if(was>1){const r=[...P.entries()][0];if(r)base({clientX:r[1][0],clientY:r[1][1]});g.mv=99;return}
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(g.mv<10&&Date.now()-g.t<300){const now=Date.now(),r=stage.getBoundingClientRect(),cx=e.clientX-r.left-r.width/2,cy=e.clientY-r.top-r.height/2;
+  if(now-lastTap<300){clearTimeout(tapT);lastTap=0;S>1?zoom(1):zoom(2.5,cx,cy)}
+  else{lastTap=now;const w=r.width,x=e.clientX-r.left;tapT=setTimeout(()=>{if(x<w*.3&&S===1)show(pi-1);else if(x>w*.7&&S===1)show(pi+1);else rd.classList.toggle('hide')},300)}}
+ else if(S===1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)show(dx<0?pi+1:pi-1)};
+// PWA
+let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inst').hidden=false});
+$('#inst').onclick=async()=>{ip?.prompt();ip=null;$('#inst').hidden=true};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+idb('m','readonly',s=>s.getAll()).then(r=>{lib=r;render()});
+</script></body></html>
