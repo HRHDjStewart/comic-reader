@@ -38,14 +38,15 @@ h2{font-size:14px;color:var(--mu);margin:22px 0 10px;font-weight:600;letter-spac
 #sheet{position:fixed;inset:0;z-index:25;background:#0009;display:flex;align-items:flex-end;justify-content:center}
 .sh{background:var(--card);width:min(480px,100%);max-height:80%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.sh h3{margin:0 0 6px}
 .sh label,.sh .it{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #2a2e3a;cursor:pointer}.sh small{color:var(--mu);display:block}
+.ph{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:var(--mu);font-size:13px;word-break:break-word}
 </style></head><body>
-<div id="lib"><header><h1>📚 Comics</h1><button id="inst" hidden>Install</button><button id="cfg" title="Settings">⚙</button><button id="bf">Add folder</button><button id="bi">Add files</button><button id="bu" class="p">💾 Browse USB</button><input id="q" type="search" placeholder="Search comics…"></header>
+<div id="lib"><header><h1>📚 Comics</h1><button id="inst" hidden>Install</button><button id="cfg" title="Settings">⚙</button><button id="bf">Add folder</button><button id="bi">Add files</button><button id="bu" class="p">💾 Browse USB</button><button id="bs" hidden>📄 USB files</button><input id="q" type="search" placeholder="Search comics…"></header>
 <div id="bn" hidden></div><main id="main"></main></div>
 <div id="rd" hidden class="hide"><div id="stage"><img id="pg" alt=""></div>
 <div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="bk" title="Bookmark">☆</button><button id="bl" title="Bookmarks">🔖</button><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
 <div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
 <input type="file" id="fi" multiple hidden accept=".pdf,.cbz,.cbr,.zip,image/jpeg,image/png,image/webp">
-<input type="file" id="fd" webkitdirectory multiple hidden><input type="file" id="fu" multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="toast" hidden></div>
+<input type="file" id="fd" webkitdirectory multiple hidden><input type="file" id="fu" multiple hidden><input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="toast" hidden></div>
 <script>
 const $=s=>document.querySelector(s),ls=localStorage,IMG=/\.(jpe?g|png|webp|gif)$/i;
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
@@ -80,7 +81,7 @@ async function openDoc(type,blobs){
 async function thumb(blob){const bm=await createImageBitmap(blob),w=280,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
 // import
 async function walk(dh,path,out){for await(const[n,h]of dh.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory')await walk(h,path+n+'/',out);else{const f=await h.getFile();f._p=path+n;out.push(f)}}}
-async function ingest(files,usb){
+async function ingest(files,usb){if(usb){const c=scanUSB(files);if(!c.length)return toast('No supported comics found',4000);return ingestUSB(c)}
  const comics=[],imgs={};
  for(const f of files){const p=f.webkitRelativePath||f._p||f.name,ext=(p.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),dir=p.split('/').slice(0,-1).join(' / ')||'Library';
   if(['pdf','cbz','cbr','zip'].includes(ext)){const nm=f.name.replace(/\.\w+$/,'');comics.push(usb?{id:'usb:'+f.name+'|'+f.size,name:nm,folder:'USB / '+(nm.replace(/[\s_\-.#(]*\d+.*$/,'').trim()||'Other'),type:ext==='pdf'?'pdf':'zip',blobs:[f],usb:1,size:f.size}:{id:p+'|'+f.size,name:nm,folder:dir,type:ext==='pdf'?'pdf':'zip',blobs:[f]})}
@@ -98,20 +99,51 @@ async function ingest(files,usb){
 }
 // library
 let lib=[];const covers=new Map();
-const cardH=m=>{if(!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const p=+ls['pg:'+m.id]||0;
- return`<div class="card${m.usb&&!sess.has(m.id)?' off':''}" data-id="${esc(m.id)}"><div class="cv"><img src="${covers.get(m.id)}" loading="lazy" alt=""></div>${m.usb?`<span class="bd">${sess.has(m.id)?'💾':'💾 reconnect'}</span>`:''}<button class="x" data-x="${esc(m.id)}" title="Remove">×</button><b>${esc(m.name)}</b><div class="pr"><i style="width:${m.n>1?Math.round(p/(m.n-1)*100):0}%"></i></div></div>`};
-function banner(){const n=lib.filter(m=>m.usb&&!sess.has(m.id)).length,b=$('#bn');b.hidden=!n;b.innerHTML=n?`<span>💾 ${n} USB comic${n>1?'s':''} not connected. Plug in the drive and select them again to resume where you left off.</span><button class="p" id="rc">Reconnect</button>`:'';if(n)$('#rc').onclick=pickUSB}
+const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const p=+ls['pg:'+m.id]||0;
+ return`<div class="card${m.usb&&!sess.has(m.id)?' off':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}</div>${m.usb?`<span class="bd">${sess.has(m.id)?'💾':'💾 reconnect'}</span>`:''}<button class="x" data-x="${esc(m.id)}" title="Remove">×</button><b>${esc(m.name)}</b><div class="pr"><i style="width:${m.n>1?Math.round(p/(m.n-1)*100):0}%"></i></div></div>`};
+// USB folder mode: comics are only referenced (File objects held in memory), never stored
+function scanUSB(files){
+ const out=[],used=new Set(),arch=new Set(),imgs={};
+ const L=[...files].map(f=>{const p=f.webkitRelativePath||f.name,a=p.split('/'),name=a.pop();return{f,p,name,dir:a.join(' / '),ext:(name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()}}).filter(x=>!x.name.startsWith('.')).sort((a,b)=>nat(a.p,b.p));
+ for(const x of L)if(['pdf','cbz','cbr','zip'].includes(x.ext)){arch.add(x.dir);
+  let id='usb:'+x.name+'|'+x.f.size;if(used.has(id))id+='|'+x.dir;used.add(id);const nm=x.name.replace(/\.\w+$/,'');
+  out.push({id,name:nm,folder:'USB / '+(x.dir||nm.replace(/[\s_\-.#(]*\d+.*$/,'').trim()||'Other'),type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,dir:!!x.dir})}
+ for(const x of L)if(IMG.test(x.name)&&!(x.dir&&arch.has(x.dir)))(imgs[x.dir]??=[]).push(x);
+ for(const d in imgs){const a=imgs[d],tot=a.reduce((s,x)=>s+x.f.size,0),last=d.split(' / ').pop();
+  let id='usb:img:'+(d?last:a[0].name)+'|'+a.length+'|'+tot;if(used.has(id))id+='|'+d;used.add(id);
+  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:'USB / '+(d?(d.split(' / ').slice(0,-1).join(' / ')||d):'Images'),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!d})}
+ return out}
+async function ingestUSB(comics){
+ const have=new Map(lib.map(m=>[m.id,m])),news=[];let added=0,back=0,moved=0;
+ for(const c of comics){const m=have.get(c.id);sess.set(c.id,c.blobs);
+  if(m){back++;if(c.dir&&c.folder!==m.folder){m.folder=c.folder;news.push(m);moved++}}
+  else{added++;news.push({id:c.id,name:c.name,folder:c.folder,type:c.type,n:0,cover:null,usb:1,size:c.size})}}
+ await idb('m','readwrite',s=>{news.forEach(x=>s.put(x))});
+ lib=await idb('m','readonly',s=>s.getAll());render();
+ toast(`Found ${comics.length} comics: ${added} new, ${back} reconnected${moved?', folders updated':''}. Saved reading positions restored.`,6000);
+ navigator.storage?.persist?.();setTimeout(makeCovers,6200)}
+let cvBusy=0;
+async function makeCovers(){if(cvBusy)return;cvBusy=1;let n=0;
+ try{for(;;){const todo=lib.filter(m=>m.usb&&!m.cover&&!m.bad&&sess.has(m.id)),m=todo[0];if(!m)break;
+  toast(`Creating covers: ${todo.length} left…`);
+  try{const d=await openDoc(m.type,sess.get(m.id));m.cover=await thumb(await d.get(0,300));m.n=d.n;await idb('m','readwrite',s=>s.put(m))}catch(e){m.bad=1}
+  if(++n%6===0)render()}}
+ finally{cvBusy=0;if(n){render();toast('Covers ready',1500)}}}
+const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style="opacity:.55">${esc(a.join(' / '))} / </span>${l}`:l};
+function banner(){const n=lib.filter(m=>m.usb&&!sess.has(m.id)).length,b=$('#bn');b.hidden=!n;b.innerHTML=n?`<span>💾 ${n} USB comic${n>1?'s':''} not connected. Plug in the drive and select them again to resume where you left off.</span><button class="p" id="rc">Reconnect</button>`:'';if(n)$('#rc').onclick=pickMain}
 function render(){banner();const q=$('#q').value.toLowerCase().trim(),f=lib.filter(m=>!q||(m.name+' '+m.folder).toLowerCase().includes(q)).sort((a,b)=>nat(a.name,b.name)),g={};
  f.forEach(m=>(g[m.folder]??=[]).push(m));let h='';const last=lib.find(m=>m.id===ls.last);
  if(last&&!q)h+=`<h2>CONTINUE READING</h2><div class="grid">${cardH(last)}</div>`;
- for(const k of Object.keys(g).sort(nat))h+=`<h2>${esc(k)} · ${g[k].length}</h2><div class="grid">${g[k].map(cardH).join('')}</div>`;
+ for(const k of Object.keys(g).sort(nat))h+=`<h2>${hd(k)} · ${g[k].length}</h2><div class="grid">${g[k].map(cardH).join('')}</div>`;
  $('#main').innerHTML=h||`<div id="empty"><div style="font-size:48px">📖</div><p>${lib.length?'No comics match your search.':'Your library is empty.<br>Add a folder or files to start reading.<br>PDF · CBZ · CBR · ZIP · JPG · PNG · WebP'}</p></div>`}
 $('#main').onclick=async e=>{const x=e.target.dataset.x;
  if(x){if(confirm('Remove this comic from the library?')){sess.delete(x);await idb('m','readwrite',s=>s.delete(x));await idb('b','readwrite',s=>s.delete(x));delete ls['pg:'+x];lib=lib.filter(m=>m.id!==x);render()}return}
  const c=e.target.closest('.card');if(c)openComic(c.dataset.id)};
 $('#q').oninput=render;
 $('#bi').onclick=()=>$('#fi').click();
-$('#bu').onclick=pickUSB;$('#fu').onchange=e=>ingest([...e.target.files],true);if(IOS)$('#bf').hidden=true;
+const pickFolder=()=>{$('#fuf').value='';$('#fuf').click()},pickMain=()=>IOS?pickFolder():pickUSB();
+$('#bu').onclick=pickMain;
+$('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath))toast('This iPad returned files, not a folder (folder picking needs iPadOS 18.4+). Using the selected files instead.',7000);ingest(f,true)};$('#fu').onchange=e=>ingest([...e.target.files],true);if(IOS){$('#bf').hidden=true;$('#bs').hidden=false;$('#bs').onclick=pickUSB}
 $('#bf').onclick=async()=>{if(window.showDirectoryPicker){try{const d=await showDirectoryPicker(),out=[];toast('Scanning folder…');await walk(d,d.name+'/',out);ingest(out)}catch(e){if(e.name!=='AbortError')toast(e.message,3000)}}else $('#fd').click()};
 $('#fi').onchange=$('#fd').onchange=e=>{const f=[...e.target.files];e.target.value='';ingest(f)};
 // reader
@@ -119,8 +151,8 @@ let cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),stage=$('#st
 const apply=()=>pg.style.transform=`translate(${X}px,${Y}px) scale(${S})`;
 function clamp(){const w=pg.clientWidth*(S-1)/2+stage.clientWidth*0,mx=Math.max(0,(pg.clientWidth*S-stage.clientWidth)/2),my=Math.max(0,(pg.clientHeight*S-stage.clientHeight)/2);X=Math.max(-mx,Math.min(mx,X));Y=Math.max(-my,Math.min(my,Y));if(S===1)X=Y=0}
 function zoom(n,cx=0,cy=0){n=Math.max(1,Math.min(6,n));X=cx-(cx-X)*n/S;Y=cy-(cy-Y)*n/S;S=n;clamp();apply()}
-async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!sess.has(id)){toast('💾 Drive not connected. Select this comic again to continue at page '+((+ls['pg:'+id]||0)+1)+'.',6000);pickUSB();return}$('#ld').hidden=false;rd.hidden=false;
- try{const r=m.usb?{blobs:sess.get(id)}:await idb('b','readonly',s=>s.get(id));doc=await openDoc(m.type,r.blobs);cur=m;ls.last=id;
+async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!sess.has(id)){toast('💾 Drive not connected. Reconnect it and '+(IOS?'pick your comics folder':'select this comic')+' again to continue at page '+((+ls['pg:'+id]||0)+1)+'.',6000);pickMain();return}$('#ld').hidden=false;rd.hidden=false;
+ try{const r=m.usb?{blobs:sess.get(id)}:await idb('b','readonly',s=>s.get(id));doc=await openDoc(m.type,r.blobs);cur=m;ls.last=id;if(m.usb&&m.n!==doc.n){m.n=doc.n;idb('m','readwrite',s=>s.put(m))}
   $('#ttl').textContent=m.name;$('#sl').max=doc.n;urls.clear();history.pushState({r:1},'');
   await show(Math.min(+ls['pg:'+id]||0,doc.n-1));rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
  catch(e){const lost=m.usb&&/NotFound|NotReadable|Security/.test(e.name);if(lost){sess.delete(id);render()}toast(lost?'Cannot read the file. Is the drive still connected? Select it again.':'Cannot open: '+e.message,5000);closeRd(true)}}
