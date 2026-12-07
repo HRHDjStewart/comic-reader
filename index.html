@@ -39,20 +39,35 @@ h2{font-size:14px;color:var(--mu);margin:22px 0 10px;font-weight:600;letter-spac
 .sh{background:var(--card);width:min(480px,100%);max-height:80%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.sh h3{margin:0 0 6px}
 .sh label,.sh .it{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #2a2e3a;cursor:pointer}.sh small{color:var(--mu);display:block}
 .ph{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:var(--mu);font-size:13px;word-break:break-word}
+.card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cv{position:relative}.rb{position:absolute;left:6px;bottom:6px;background:#1f9d55;border-radius:6px;padding:1px 7px;font-size:11px}
+.done .cv img,.done .ph{opacity:.55}.done .pr i{background:#1f9d55}.sb{display:block;color:var(--mu);font-size:11.5px;margin-top:3px}
+.strip{display:flex;gap:14px;overflow-x:auto;margin:0 -14px;padding:2px 14px 8px}.strip .card{flex:0 0 120px}
+header button b{display:block;font-weight:600}header button small{display:block;font-size:11px;opacity:.8;font-weight:400}
+#fb{font-size:20px;padding:6px 12px}.fo{font-size:64px;background:linear-gradient(160deg,#2b2f3d,#1b1e26)}.rb.ip{background:var(--ac)}
+.bm{position:absolute;right:6px;bottom:6px;background:#000b;border-radius:6px;padding:1px 6px;font-size:11px}
+#popbg{position:fixed;inset:0;z-index:24}
+#pop{position:fixed;z-index:26;min-width:190px;background:#262a36;border:1px solid #3a3f50;border-radius:14px;box-shadow:0 12px 40px #000b;overflow:hidden}
+#pop button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:14px 16px;font-size:15px}#pop button+button{border-top:1px solid #343949}
+#selbar{position:fixed;top:0;left:0;right:0;z-index:9;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#262a36}#selbar span{flex:1;font-weight:600}
+.dg{background:#c0392b!important;border-color:#c0392b!important;color:#fff}
+.ck{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:14px;color:transparent;background:#0008;border:2px solid #fff}
+.selm .ck{display:flex}.card.sel .ck{background:var(--ac);color:#fff}.card.sel .cv{outline:3px solid var(--ac);outline-offset:-3px}.empt{margin:4px 0 14px;font-size:13px;color:var(--mu)}
+#pw{width:100%;height:100%;display:flex;align-items:center;justify-content:center;will-change:transform}
+#pg2{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}#pw.sp #pg,#pw.sp #pg2{max-width:50%}
+#sp.on{background:var(--ac);border-color:var(--ac)}#pop .dgt{color:#ff6b6b}
 </style></head><body>
-<div id="lib"><header><h1>📚 Comics</h1><button id="inst" hidden>Install</button><button id="cfg" title="Settings">⚙</button><button id="bf">Add folder</button><button id="bi">Add files</button><button id="bu" class="p">💾 Browse USB</button><button id="bs" hidden>📄 USB files</button><input id="q" type="search" placeholder="Search comics…"></header>
+<div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="up"><b>📄 Upload</b><small>pick individual comics</small></button><button id="bu" class="p"><b>📂 Browse</b><small>scan a whole folder</small></button><input id="q" type="search" placeholder="Search comics…"></header>
 <div id="bn" hidden></div><main id="main"></main></div>
-<div id="rd" hidden class="hide"><div id="stage"><img id="pg" alt=""></div>
-<div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="bk" title="Bookmark">☆</button><button id="bl" title="Bookmarks">🔖</button><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
+<div id="rd" hidden class="hide"><div id="stage"><div id="pw"><img id="pg" alt=""><img id="pg2" alt="" hidden></div></div>
+<div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="sp" title="Two-page spread">▯▯</button><button id="bk" title="Bookmark">☆</button><button id="bl" title="Bookmarks">🔖</button><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
 <div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
-<input type="file" id="fi" multiple hidden accept=".pdf,.cbz,.cbr,.zip,image/jpeg,image/png,image/webp">
-<input type="file" id="fd" webkitdirectory multiple hidden><input type="file" id="fu" multiple hidden><input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="toast" hidden></div>
+
+<input type="file" id="fu" multiple hidden><input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="popbg" hidden></div><div id="pop" hidden></div><div id="selbar" hidden><button id="sc">✕</button><span id="sn">0 selected</span><button id="sa">Select all</button><button id="sd" class="dg">🗑 Delete</button></div><div id="toast" hidden></div>
 <script>
 const $=s=>document.querySelector(s),ls=localStorage,IMG=/\.(jpe?g|png|webp|gif)$/i;
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
 const IOS=/iP(ad|hone|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let cfg={rtl:0,tap:1};try{cfg={...cfg,...JSON.parse(ls.cfg||'{}')}}catch{}
-const saveCfg=()=>ls.cfg=JSON.stringify(cfg),sess=new Map(),pickUSB=()=>{$('#fu').value='';$('#fu').click()};
+const sess=new Map();
 const bms=id=>{try{return JSON.parse(ls['bm:'+id]||'[]')}catch{return[]}};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CDN={pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',wk:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',zip:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'};
@@ -84,7 +99,7 @@ async function walk(dh,path,out){for await(const[n,h]of dh.entries()){if(n.start
 async function ingest(files,usb){if(usb){const c=scanUSB(files);if(!c.length)return toast('No supported comics found',4000);return ingestUSB(c)}
  const comics=[],imgs={};
  for(const f of files){const p=f.webkitRelativePath||f._p||f.name,ext=(p.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),dir=p.split('/').slice(0,-1).join(' / ')||'Library';
-  if(['pdf','cbz','cbr','zip'].includes(ext)){const nm=f.name.replace(/\.\w+$/,'');comics.push(usb?{id:'usb:'+f.name+'|'+f.size,name:nm,folder:'USB / '+(nm.replace(/[\s_\-.#(]*\d+.*$/,'').trim()||'Other'),type:ext==='pdf'?'pdf':'zip',blobs:[f],usb:1,size:f.size}:{id:p+'|'+f.size,name:nm,folder:dir,type:ext==='pdf'?'pdf':'zip',blobs:[f]})}
+  if(['pdf','cbz','cbr','zip'].includes(ext)){const nm=f.name.replace(/\.\w+$/,'');comics.push(usb?{id:'usb:'+f.name+'|'+f.size,name:nm,folder:(nm.replace(/[\s_\-.#(]*\d+.*$/,'').trim()||'Other'),type:ext==='pdf'?'pdf':'zip',blobs:[f],usb:1,size:f.size}:{id:p+'|'+f.size,name:nm,folder:dir,type:ext==='pdf'?'pdf':'zip',blobs:[f]})}
   else if(IMG.test(p))(imgs[dir]??=[]).push({f,p})}
  for(const d in imgs){const a=imgs[d].sort((x,y)=>nat(x.p,y.p));{const tot=a.reduce((s,x)=>s+x.f.size,0);comics.push(usb?{id:'usb:img:'+a[0].f.name+'|'+a.length+'|'+tot,name:'Images: '+a[0].f.name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:'USB / Images',type:'img',blobs:a.map(x=>x.f),usb:1,size:tot}:{id:'img:'+d+'|'+a.length+'|'+tot,name:d==='Library'?'Loose images':d.split(' / ').pop(),folder:d,type:'img',blobs:a.map(x=>x.f)})}}
  if(!comics.length)return toast('No supported comics found',3000);
@@ -99,19 +114,22 @@ async function ingest(files,usb){if(usb){const c=scanUSB(files);if(!c.length)ret
 }
 // library
 let lib=[];const covers=new Map();
-const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const p=+ls['pg:'+m.id]||0;
- return`<div class="card${m.usb&&!sess.has(m.id)?' off':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}</div>${m.usb?`<span class="bd">${sess.has(m.id)?'💾':'💾 reconnect'}</span>`:''}<button class="x" data-x="${esc(m.id)}" title="Remove">×</button><b>${esc(m.name)}</b><div class="pr"><i style="width:${m.n>1?Math.round(p/(m.n-1)*100):0}%"></i></div></div>`};
+const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&(p>0||!!ls['ts:'+m.id]),pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
+const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),b=bms(m.id).length,sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
+ return`<div class="card${m.usb&&!sess.has(m.id)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}${b?`<span class="bm">🔖 ${b}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!sess.has(m.id)?'<span class="bd">🔌 Reconnect</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
+const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
+let cwd='',lim=200,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
 function scanUSB(files){
  const out=[],used=new Set(),arch=new Set(),imgs={};
- const L=[...files].map(f=>{const p=f.webkitRelativePath||f.name,a=p.split('/'),name=a.pop();return{f,p,name,dir:a.join(' / '),ext:(name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()}}).filter(x=>!x.name.startsWith('.')).sort((a,b)=>nat(a.p,b.p));
+ const L=[...files].map(f=>{const p=f.webkitRelativePath||f._p||f.name,a=p.split('/'),name=a.pop();return{f,p,name,dir:a.join(' / '),ext:(name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()}}).filter(x=>!x.name.startsWith('.')).sort((a,b)=>nat(a.p,b.p));
  for(const x of L)if(['pdf','cbz','cbr','zip'].includes(x.ext)){arch.add(x.dir);
   let id='usb:'+x.name+'|'+x.f.size;if(used.has(id))id+='|'+x.dir;used.add(id);const nm=x.name.replace(/\.\w+$/,'');
-  out.push({id,name:nm,folder:'USB / '+(x.dir||nm.replace(/[\s_\-.#(]*\d+.*$/,'').trim()||'Other'),type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,dir:!!x.dir})}
+  out.push({id,name:nm,folder:x.dir,type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,dir:!!x.dir})}
  for(const x of L)if(IMG.test(x.name)&&!(x.dir&&arch.has(x.dir)))(imgs[x.dir]??=[]).push(x);
  for(const d in imgs){const a=imgs[d],tot=a.reduce((s,x)=>s+x.f.size,0),last=d.split(' / ').pop();
   let id='usb:img:'+(d?last:a[0].name)+'|'+a.length+'|'+tot;if(used.has(id))id+='|'+d;used.add(id);
-  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:'USB / '+(d?(d.split(' / ').slice(0,-1).join(' / ')||d):'Images'),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!d})}
+  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:(d?(d.split(' / ').slice(0,-1).join(' / ')||d):''),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!d})}
  return out}
 async function ingestUSB(comics){
  const have=new Map(lib.map(m=>[m.id,m])),news=[];let added=0,back=0,moved=0;
@@ -130,68 +148,124 @@ async function makeCovers(){if(cvBusy)return;cvBusy=1;let n=0;
   if(++n%6===0)render()}}
  finally{cvBusy=0;if(n){render();toast('Covers ready',1500)}}}
 const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style="opacity:.55">${esc(a.join(' / '))} / </span>${l}`:l};
-function banner(){const n=lib.filter(m=>m.usb&&!sess.has(m.id)).length,b=$('#bn');b.hidden=!n;b.innerHTML=n?`<span>💾 ${n} USB comic${n>1?'s':''} not connected. Plug in the drive and select them again to resume where you left off.</span><button class="p" id="rc">Reconnect</button>`:'';if(n)$('#rc').onclick=pickMain}
-function render(){banner();const q=$('#q').value.toLowerCase().trim(),f=lib.filter(m=>!q||(m.name+' '+m.folder).toLowerCase().includes(q)).sort((a,b)=>nat(a.name,b.name)),g={};
- f.forEach(m=>(g[m.folder]??=[]).push(m));let h='';const last=lib.find(m=>m.id===ls.last);
- if(last&&!q)h+=`<h2>CONTINUE READING</h2><div class="grid">${cardH(last)}</div>`;
- for(const k of Object.keys(g).sort(nat))h+=`<h2>${hd(k)} · ${g[k].length}</h2><div class="grid">${g[k].map(cardH).join('')}</div>`;
- $('#main').innerHTML=h||`<div id="empty"><div style="font-size:48px">📖</div><p>${lib.length?'No comics match your search.':'Your library is empty.<br>Add a folder or files to start reading.<br>PDF · CBZ · CBR · ZIP · JPG · PNG · WebP'}</p></div>`}
-$('#main').onclick=async e=>{const x=e.target.dataset.x;
+function banner(){const n=lib.filter(m=>m.usb&&!sess.has(m.id)).length,b=$('#bn');b.hidden=!n;b.innerHTML=n?`<span>💾 ${n} comic${n>1?'s':''} need${n>1?'':'s'} their folder. Reconnect the drive if needed, then use Browse or Upload to select them again and carry on where you left off.</span><button class="p" id="rc">Select folder</button>`:'';if(n)$('#rc').onclick=pickMain}
+function render(){banner();
+ const q=$('#q').value.toLowerCase().trim(),root={n:'',p:'',f:new Map(),c:[],t:0,r:0};
+ for(const m of lib){const rr=stt(m).r?1:0;let nd=root;nd.t++;nd.r+=rr;
+  if(m.folder){let p='';for(const seg of m.folder.split(SEP)){p=p?p+SEP+seg:seg;if(!nd.f.has(seg))nd.f.set(seg,{n:seg,p,f:new Map(),c:[],t:0,r:0});nd=nd.f.get(seg);nd.t++;nd.r+=rr}}
+  nd.c.push(m)}
+ let home=root;while(!home.c.length&&home.f.size===1)home=[...home.f.values()][0];homeP=home.p;
+ let node=home;if(cwd){node=root;for(const sg of cwd.split(SEP)){node=node.f.get(sg);if(!node){cwd='';node=home;break}}}
+ const inF=!!cwd&&!q;$('#fb').hidden=!inF;$('#ht').textContent=inF?node.n:'📚 Comics';
+ const isR=m=>ls['rd:'+m.id]==='1',all=n=>[...n.c,...[...n.f.values()].flatMap(all)],byName=(a,b)=>nat(a.name,b.name);
+ const sec=(t,n,body)=>`<h2>${t} · ${n}</h2>${body}`,hint=t=>`<p class="empt">${t}</p>`,grid=a=>`<div class="grid">${a.slice(0,lim).map(x=>x.id?cardH(x):folderH(x.n)).join('')}</div>`+(a.length>lim?`<p style="text-align:center"><button class="p more">Show more (${a.length-lim} left)</button></p>`:'');
+ let h='';
+ if(q){const f=lib.filter(m=>(m.name+' '+m.folder).toLowerCase().includes(q)).sort(byName).sort((a,b)=>isR(a)-isR(b));viewIds=f.map(m=>m.id);viewF=[];
+  h=sec('SEARCH RESULTS',f.length,f.length?grid(f):hint('No comics match your search.'))}
+ else{
+  const scope=cwd?all(node):lib,now=scope.filter(m=>stt(m).on).sort((a,b)=>(+ls['ts:'+b.id]||0)-(+ls['ts:'+a.id]||0)),done=scope.filter(isR).sort(byName);
+  const L=[...[...node.f.values()].sort((a,b)=>nat(a.n,b.n)).map(n=>({n})),...node.c.filter(m=>!isR(m)&&!stt(m).on).sort(byName)];viewIds=node.c.map(m=>m.id);viewF=[...node.f.values()].map(n=>n.p);
+  h+=sec('READING NOW',now.length,now.length?`<div class="strip">${now.map(cardH).join('')}</div>`:hint('Nothing in progress. Open a comic and it will show up here.'));
+  h+=sec('UNREAD COMICS',L.length,L.length?grid(L):hint(lib.length?'No unread comics here.':'Your library is empty. <b>Browse</b>: choose a folder and the app scans it and all its subfolders. <b>Upload</b>: pick one or more individual comic files. (PDF, CBZ, CBR if ZIP-based, ZIP, JPG, PNG, WebP, GIF)'));
+  h+=sec('READ COMICS',done.length,done.length?grid(done):hint('No finished comics yet. Press and hold a comic to mark it as read.'))}
+ if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several.</p>`;
+ $('#main').innerHTML=h}
+function goUp(){const par=cwd.split(SEP).slice(0,-1).join(SEP);cwd=par.length<=homeP.length?'':par;lim=200;scrollTo(0,0);render()}
+$('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset.x;
  if(x){if(confirm('Remove this comic from the library?')){sess.delete(x);await idb('m','readwrite',s=>s.delete(x));await idb('b','readwrite',s=>s.delete(x));delete ls['pg:'+x];lib=lib.filter(m=>m.id!==x);render()}return}
- const c=e.target.closest('.card');if(c)openComic(c.dataset.id)};
-$('#q').oninput=render;
-$('#bi').onclick=()=>$('#fi').click();
-const pickFolder=()=>{$('#fuf').value='';$('#fuf').click()},pickMain=()=>IOS?pickFolder():pickUSB();
+ if(e.target.classList.contains('more')){lim+=200;render();return}const c=e.target.closest('.card');if(c){if(c.dataset.f){if(sel)toggleSelF(c.dataset.f);else{cwd=c.dataset.f;lim=200;scrollTo(0,0);render()}}else if(sel)toggleSel(c.dataset.id);else openComic(c.dataset.id)}};
+$('#q').oninput=()=>{lim=200;render()};$('#fb').onclick=goUp;
+const pickMain=async()=>{if(window.showDirectoryPicker){try{const d=await showDirectoryPicker(),out=[];toast('Scanning folder…');await walk(d,d.name+'/',out);ingest(out,true)}catch(e){if(e.name!=='AbortError')toast(e.message,3000)}}else{$('#fuf').value='';$('#fuf').click()}};
 $('#bu').onclick=pickMain;
-$('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath))toast('This iPad returned files, not a folder (folder picking needs iPadOS 18.4+). Using the selected files instead.',7000);ingest(f,true)};$('#fu').onchange=e=>ingest([...e.target.files],true);if(IOS){$('#bf').hidden=true;$('#bs').hidden=false;$('#bs').onclick=pickUSB}
-$('#bf').onclick=async()=>{if(window.showDirectoryPicker){try{const d=await showDirectoryPicker(),out=[];toast('Scanning folder…');await walk(d,d.name+'/',out);ingest(out)}catch(e){if(e.name!=='AbortError')toast(e.message,3000)}}else $('#fd').click()};
-$('#fi').onchange=$('#fd').onchange=e=>{const f=[...e.target.files];e.target.value='';ingest(f)};
+$('#up').onclick=()=>{$('#fu').value='';$('#fu').click()};$('#fu').onchange=e=>{const f=[...e.target.files];if(f.length)ingest(f,true)};
+$('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath))toast('Your device returned files, not a folder (folder picking needs iPadOS 18.4+ / a recent browser). Using the selected files instead.',7000);ingest(f,true)};
 // reader
-let cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),stage=$('#stage'),rd=$('#rd');
-const apply=()=>pg.style.transform=`translate(${X}px,${Y}px) scale(${S})`;
-function clamp(){const w=pg.clientWidth*(S-1)/2+stage.clientWidth*0,mx=Math.max(0,(pg.clientWidth*S-stage.clientWidth)/2),my=Math.max(0,(pg.clientHeight*S-stage.clientHeight)/2);X=Math.max(-mx,Math.min(mx,X));Y=Math.max(-my,Math.min(my,Y));if(S===1)X=Y=0}
+let spread=ls.spread==='1',cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),pg2=$('#pg2'),pw=$('#pw'),stage=$('#stage'),rd=$('#rd');
+const apply=()=>pw.style.transform=`translate(${X}px,${Y}px) scale(${S})`;
+function clamp(){const cw=pg.clientWidth+(pg2.hidden?0:pg2.clientWidth),ch=Math.max(pg.clientHeight,pg2.hidden?0:pg2.clientHeight),mx=Math.max(0,(cw*S-stage.clientWidth)/2),my=Math.max(0,(ch*S-stage.clientHeight)/2);X=Math.max(-mx,Math.min(mx,X));Y=Math.max(-my,Math.min(my,Y));if(S===1)X=Y=0}
 function zoom(n,cx=0,cy=0){n=Math.max(1,Math.min(6,n));X=cx-(cx-X)*n/S;Y=cy-(cy-Y)*n/S;S=n;clamp();apply()}
-async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!sess.has(id)){toast('💾 Drive not connected. Reconnect it and '+(IOS?'pick your comics folder':'select this comic')+' again to continue at page '+((+ls['pg:'+id]||0)+1)+'.',6000);pickMain();return}$('#ld').hidden=false;rd.hidden=false;
+async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!sess.has(id)){toast('💾 Use Browse or Upload to select this comic again. You were on page '+((+ls['pg:'+id]||0)+1)+'.',6000);pickMain();return}$('#ld').hidden=false;rd.hidden=false;
  try{const r=m.usb?{blobs:sess.get(id)}:await idb('b','readonly',s=>s.get(id));doc=await openDoc(m.type,r.blobs);cur=m;ls.last=id;if(m.usb&&m.n!==doc.n){m.n=doc.n;idb('m','readwrite',s=>s.put(m))}
   $('#ttl').textContent=m.name;$('#sl').max=doc.n;urls.clear();history.pushState({r:1},'');
-  await show(Math.min(+ls['pg:'+id]||0,doc.n-1));rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
+  await show(ls['rd:'+id]==='1'?0:Math.min(+ls['pg:'+id]||0,doc.n-1));rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
  catch(e){const lost=m.usb&&/NotFound|NotReadable|Security/.test(e.name);if(lost){sess.delete(id);render()}toast(lost?'Cannot read the file. Is the drive still connected? Select it again.':'Cannot open: '+e.message,5000);closeRd(true)}}
 async function load(i){if(!urls.has(i))urls.set(i,doc.get(i).then(b=>URL.createObjectURL(b)));return urls.get(i)}
-async function show(i){if(!doc)return;i=Math.max(0,Math.min(doc.n-1,i));const t=++tok;$('#ld').hidden=false;
- let u;try{u=await load(i)}catch(e){urls.delete(i);$('#ld').textContent='Cannot read page. Drive disconnected?';return}if(t!==tok)return;$('#ld').textContent='Loading…';pi=i;pg.src=u;S=1;X=Y=0;apply();$('#ld').hidden=true;
- $('#sl').value=i+1;$('#pn').textContent=`${i+1} / ${doc.n}`;ls['pg:'+cur.id]=i;updBk();
- for(const[k,v]of urls)if(Math.abs(k-i)>2){urls.delete(k);v.then(URL.revokeObjectURL)}
- if(i+1<doc.n)load(i+1);if(i>0)load(i-1)}
+const lft=i=>spread&&i>0?(i%2?i:i-1):i;
+async function show(i){if(!doc)return;i=lft(Math.max(0,Math.min(doc.n-1,i)));const t=++tok,two=spread&&i>0&&i+1<doc.n;$('#ld').hidden=false;
+ let u,u2;try{u=await load(i);if(two)u2=await load(i+1)}catch(e){urls.delete(i);urls.delete(i+1);$('#ld').textContent='Cannot read page. Drive disconnected?';return}if(t!==tok)return;$('#ld').textContent='Loading…';
+ pi=i;pg.src=u;pg2.hidden=!two;if(two)pg2.src=u2;pw.classList.toggle('sp',two);S=1;X=Y=0;apply();$('#ld').hidden=true;
+ const last=two?i+1:i;$('#sl').value=i+1;$('#pn').textContent=(i+1)+(two?'–'+(i+2):'')+' / '+doc.n;ls['pg:'+cur.id]=i;ls['ts:'+cur.id]=Date.now();if(doc.n>1&&last===doc.n-1)ls['rd:'+cur.id]='1';updBk();
+ for(const[k,v]of urls)if(k<i-3||k>i+4){urls.delete(k);v.then(URL.revokeObjectURL)}
+ [i+(spread?2:1),i+(spread?3:2),i-1,i-2].forEach(k=>{if(k>=0&&k<doc.n&&!urls.has(k))load(k).catch(()=>urls.delete(k))})}
+const nxt=()=>show(spread?(pi===0?1:pi+2):pi+1),prv=()=>show(spread?(pi<=1?0:pi-2):pi-1);
 function closeRd(fromPop){if(rd.hidden)return;rd.hidden=true;doc=null;cur=null;tok++;pg.removeAttribute('src');urls.clear();if(document.fullscreenElement)document.exitFullscreen();if(!fromPop&&history.state?.r)history.back();render()}
 addEventListener('popstate',()=>closeRd(true));
 $('#back').onclick=()=>closeRd();$('#zi').onclick=()=>zoom(S*1.4);$('#zo').onclick=()=>zoom(S/1.4);
 $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():rd.requestFullscreen?.();
 $('#sl').oninput=e=>show(+e.target.value-1);
 addEventListener('keydown',e=>{if(rd.hidden)return;const k=e.key;
- const d=cfg.rtl?-1:1;if(k==='ArrowRight')show(pi+d);else if(k==='PageDown'||k===' ')show(pi+1);else if(k==='ArrowLeft')show(pi-d);else if(k==='PageUp')show(pi-1);
+ if(k==='ArrowRight'||k==='PageDown'||k===' ')nxt();else if(k==='ArrowLeft'||k==='PageUp')prv();
  else if(k==='Home')show(0);else if(k==='End')show(1e9);else if(k==='+'||k==='=')zoom(S*1.3);else if(k==='-')zoom(S/1.3);
  else if(k==='0')zoom(1);else if(k==='Escape')closeRd();else if(k==='f')$('#fs').click();else return;e.preventDefault()});
 stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoom(S*Math.exp(-e.deltaY/300),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
 const P=new Map();let g,lastTap=0,tapT;const dist=()=>{const a=[...P.values()];return a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0};
-const base=e=>g={x:e.clientX,y:e.clientY,t:Date.now(),X,Y,S,d:dist(),mv:0};
+const mid=()=>{const r=stage.getBoundingClientRect(),a=[...P.values()];return[a.reduce((s,p)=>s+p[0],0)/a.length-r.left-r.width/2,a.reduce((s,p)=>s+p[1],0)/a.length-r.top-r.height/2]};
+const base=e=>g={x:e.clientX,y:e.clientY,t:Date.now(),X,Y,S,d:dist(),mv:0,m:mid()};
 stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);base(e)};
 stage.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const dx=e.clientX-g.x,dy=e.clientY-g.y;g.mv=Math.max(g.mv,Math.hypot(dx,dy));
- if(P.size>1&&g.d){S=Math.max(1,Math.min(6,g.S*dist()/g.d));clamp();apply()}else if(S>1&&P.size===1){X=g.X+dx;Y=g.Y+dy;clamp();apply()}};
+ if(P.size>1&&g.d){const n=Math.max(1,Math.min(6,g.S*dist()/g.d)),m=mid();X=m[0]-(g.m[0]-g.X)*n/g.S;Y=m[1]-(g.m[1]-g.Y)*n/g.S;S=n;clamp();apply()}else if(S>1&&P.size===1){X=g.X+dx;Y=g.Y+dy;clamp();apply()}};
 stage.onpointerup=stage.onpointercancel=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);
  if(was>1){const r=[...P.entries()][0];if(r)base({clientX:r[1][0],clientY:r[1][1]});g.mv=99;return}
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(g.mv<10&&Date.now()-g.t<300){const now=Date.now(),r=stage.getBoundingClientRect(),cx=e.clientX-r.left-r.width/2,cy=e.clientY-r.top-r.height/2;
   if(now-lastTap<300){clearTimeout(tapT);lastTap=0;S>1?zoom(1):zoom(2.5,cx,cy)}
-  else{lastTap=now;const w=r.width,x=e.clientX-r.left;tapT=setTimeout(()=>{const d=cfg.rtl?-1:1;if(cfg.tap&&x<w*.3&&S===1)show(pi-d);else if(cfg.tap&&x>w*.7&&S===1)show(pi+d);else rd.classList.toggle('hide')},300)}}
- else if(S===1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)show((dx<0)!==!!cfg.rtl?pi+1:pi-1)};
+  else{lastTap=now;const w=r.width,x=e.clientX-r.left;tapT=setTimeout(()=>{if(x<w*.3&&S===1)prv();else if(x>w*.7&&S===1)nxt();else rd.classList.toggle('hide')},300)}}
+ else if(S===1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.4)(dx<0?nxt():prv())};
+// long-press a comic = mark read / unread
+let lpT,lpDone=0,lpXY;const mainEl=$('#main');
+function toggleRead(id){const m=lib.find(x=>x.id===id);if(!m)return;
+ if(ls['rd:'+id]==='1'){localStorage.removeItem('rd:'+id);localStorage.removeItem('ts:'+id);ls['pg:'+id]=0;toast('Marked unread: '+m.name,2000)}
+ else{ls['rd:'+id]='1';toast('Marked as read: '+m.name,2000)}render()}
+mainEl.addEventListener('pointerdown',e=>{lpDone=0;if(e.button>0)return;const c=e.target.closest('.card');if(!c||(!c.dataset.id&&!c.dataset.f)||sel)return;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=1;navigator.vibrate?.(30);cardMenu(c)},550)});
+mainEl.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)clearTimeout(lpT)});
+['pointerup','pointercancel'].forEach(t=>mainEl.addEventListener(t,()=>clearTimeout(lpT)));
+mainEl.addEventListener('contextmenu',e=>{const c=e.target.closest('.card');if(!c)return;e.preventDefault();clearTimeout(lpT);if(!sel){lpDone=0;cardMenu(c)}});
+let popAt=0;const pop=$('#pop'),popbg=$('#popbg'),hidePop=()=>{pop.hidden=true;popbg.hidden=true};
+const inF=(m,p)=>m.folder===p||m.folder.startsWith(p+SEP);
+function showPop(card,items,fn){pop.innerHTML=items.map(([a,t,c])=>`<button data-a="${a}"${c?` class="${c}"`:''}>${t}</button>`).join('');pop.hidden=popbg.hidden=false;popAt=Date.now();
+ const cr=card.getBoundingClientRect(),w=pop.offsetWidth,hh=pop.offsetHeight;
+ pop.style.left=Math.max(8,Math.min(innerWidth-w-8,cr.left+cr.width/2-w/2))+'px';
+ pop.style.top=Math.max(8,Math.min(innerHeight-hh-8,cr.top+cr.height/2-hh/2))+'px';
+ pop.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;hidePop();fn(a)}}
+function cardMenu(c){const id=c.dataset.id,p=c.dataset.f;
+ if(id){const m=lib.find(x=>x.id===id);if(!m)return;const r=ls['rd:'+id]==='1';
+  showPop(c,[['read',r?'↺ Mark as unread':'✓ Mark as read'],['del','🗑 Delete','dgt'],['sel','☑ Select']],a=>{if(a==='read')toggleRead(id);else if(a==='del')askDelete([id],'"'+m.name+'"');else startSel(id)})}
+ else if(p){const ms=lib.filter(m=>inF(m,p)),allR=ms.length&&ms.every(m=>ls['rd:'+m.id]==='1');
+  showPop(c,[['read',allR?'↺ Mark all as unread':'✓ Mark all as read'],['del','🗑 Delete folder','dgt'],['sel','☑ Select']],a=>{if(a==='read')setRead(ms,!allR);else if(a==='del')askDelete(ms.map(m=>m.id),'the folder "'+p.split(SEP).pop()+'" ('+ms.length+' comics)');else startSel(null,p)})}}
+function setRead(ms,on){ms.forEach(m=>{if(on)ls['rd:'+m.id]='1';else{localStorage.removeItem('rd:'+m.id);localStorage.removeItem('ts:'+m.id);ls['pg:'+m.id]=0}});toast((on?'Marked as read: ':'Marked unread: ')+ms.length+' comics',2000);render()}
+popbg.onclick=()=>{if(Date.now()-popAt>350)hidePop()};popbg.oncontextmenu=e=>{e.preventDefault();hidePop()};
+addEventListener('scroll',hidePop,{passive:true});
+// multi-select + delete (comics and whole folders)
+function selUI(){$('#selbar').hidden=!sel;$('#lib').classList.toggle('selm',!!sel);if(!sel)return;const n=sel.size+selF.size;$('#sn').textContent=n+' selected';$('#sd').disabled=!n;
+ document.querySelectorAll('.card[data-id]').forEach(c=>c.classList.toggle('sel',sel.has(c.dataset.id)));
+ document.querySelectorAll('.card[data-f]').forEach(c=>c.classList.toggle('sel',selF.has(c.dataset.f)))}
+function startSel(id,p){sel=new Set(id?[id]:[]);selF=new Set(p?[p]:[]);selUI()}
+function toggleSel(id){sel.has(id)?sel.delete(id):sel.add(id);selUI()}
+function toggleSelF(p){selF.has(p)?selF.delete(p):selF.add(p);selUI()}
+$('#sc').onclick=()=>{sel=selF=null;selUI()};$('#sa').onclick=()=>{viewIds.forEach(i=>sel.add(i));viewF.forEach(p=>selF.add(p));selUI()};
+async function delMany(ids){const d=await db;await new Promise((ok,no)=>{const t=d.transaction(['m','b'],'readwrite');ids.forEach(i=>{t.objectStore('m').delete(i);t.objectStore('b').delete(i)});t.oncomplete=ok;t.onerror=()=>no(t.error)});
+ const set=new Set(ids);ids.forEach(i=>{sess.delete(i);['pg','rd','ts','bm'].forEach(k=>localStorage.removeItem(k+':'+i))});lib=lib.filter(m=>!set.has(m.id))}
+async function askDelete(ids,label){if(!ids.length||!confirm('Delete '+label+' from the library? Your files are never touched, but saved progress and bookmarks for '+(ids.length>1?'these comics':'this comic')+' are removed.'))return;
+ await delMany(ids);sel=selF=null;selUI();render();toast('Deleted '+ids.length+' comic'+(ids.length>1?'s':''),2200)}
+$('#sd').onclick=()=>{const ids=new Set(sel);selF.forEach(p=>lib.forEach(m=>{if(inF(m,p))ids.add(m.id)}));askDelete([...ids],ids.size+' comic'+(ids.size>1?'s':'')+(selF.size?' (including '+selF.size+' folder'+(selF.size>1?'s':'')+')':''))};
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden)hidePop();else if(sel&&rd.hidden){sel=selF=null;selUI()}});
+$('#sp').classList.toggle('on',spread);$('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';$('#sp').classList.toggle('on',spread);if(doc)show(pi)};
 // bookmarks, settings, iPad niceties
 const sh=$('#sheet'),closeSheet=()=>sh.hidden=true;sh.onclick=e=>{if(e.target===sh)closeSheet()};
 const sheet=(h,fn)=>{sh.firstChild.innerHTML=h;sh.firstChild.onclick=fn||null;sh.hidden=false};
 const updBk=()=>$('#bk').textContent=bms(cur.id).includes(pi)?'★':'☆';
 $('#bk').onclick=()=>{let b=bms(cur.id);b=b.includes(pi)?b.filter(x=>x!==pi):[...b,pi].sort((x,y)=>x-y);ls['bm:'+cur.id]=JSON.stringify(b);updBk()};
 $('#bl').onclick=()=>{const b=bms(cur.id);sheet('<h3>Bookmarks</h3>'+(b.length?b.map(p=>`<div class="it" data-p="${p}"><span>Page ${p+1}</span><span>›</span></div>`).join(''):'<p class="mu">No bookmarks yet. Tap ☆ to add one.</p>'),e=>{const i=e.target.closest('[data-p]');if(i){closeSheet();show(+i.dataset.p)}})};
-$('#cfg').onclick=()=>{const row=(k,t,d)=>`<label><span>${t}<small>${d}</small></span><input type="checkbox" data-k="${k}" ${cfg[k]?'checked':''}></label>`;
- sheet('<h3>Settings</h3>'+row('rtl','Manga mode (right to left)','Swipe right or tap the left edge for the next page')+row('tap','Tap edges to turn pages','Turn off to use swipes, keys and the slider only')+'<p class="mu" style="font-size:13px">Progress, bookmarks and settings are stored only on this device. USB comics are read straight from the drive and never copied.</p>',e=>{const k=e.target.dataset.k;if(k){cfg[k]=e.target.checked?1:0;saveCfg()}})};
 if(!rd.requestFullscreen)$('#fs').hidden=true;
 document.addEventListener('gesturestart',e=>e.preventDefault());navigator.storage?.persist?.();
 // PWA
