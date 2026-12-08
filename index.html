@@ -55,6 +55,7 @@ header button b{display:block;font-weight:600}header button small{display:block;
 #pw{width:100%;height:100%;display:flex;align-items:center;justify-content:center;will-change:transform}
 #pg2{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}#pw.sp #pg,#pw.sp #pg2{max-width:50%}
 #sp.on{background:var(--ac);border-color:var(--ac)}#pop .dgt{color:#ff6b6b}
+.fin{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a2e3a;background:var(--bg);color:var(--tx);font:inherit}
 </style></head><body>
 <div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="up"><b>📄 Upload</b><small>pick individual comics</small></button><button id="bu" class="p"><b>📂 Browse</b><small>scan a whole folder</small></button><input id="q" type="search" placeholder="Search comics…"></header>
 <div id="bn" hidden></div><main id="main"></main></div>
@@ -96,7 +97,7 @@ async function openDoc(type,blobs){
 async function thumb(blob){const bm=await createImageBitmap(blob),w=280,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
 // import
 async function walk(dh,path,out){for await(const[n,h]of dh.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory')await walk(h,path+n+'/',out);else{const f=await h.getFile();f._p=path+n;out.push(f)}}}
-async function ingest(files,usb){if(usb){const c=scanUSB(files);if(!c.length)return toast('No supported comics found',4000);return ingestUSB(c)}
+async function ingest(files,usb,fo){if(usb){const c=scanUSB(files,fo);if(!c.length)return toast('No supported comics found',4000);return ingestUSB(c)}
  const comics=[],imgs={};
  for(const f of files){const p=f.webkitRelativePath||f._p||f.name,ext=(p.match(/\.(\w+)$/)||[])[1]?.toLowerCase(),dir=p.split('/').slice(0,-1).join(' / ')||'Library';
   if(['pdf','cbz','cbr','zip'].includes(ext)){const nm=f.name.replace(/\.\w+$/,'');comics.push(usb?{id:'usb:'+f.name+'|'+f.size,name:nm,folder:(nm.replace(/[\s_\-.#(]*\d+.*$/,'').trim()||'Other'),type:ext==='pdf'?'pdf':'zip',blobs:[f],usb:1,size:f.size}:{id:p+'|'+f.size,name:nm,folder:dir,type:ext==='pdf'?'pdf':'zip',blobs:[f]})}
@@ -120,16 +121,16 @@ const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectUR
 const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
 let cwd='',lim=200,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
-function scanUSB(files){
+function scanUSB(files,fo){
  const out=[],used=new Set(),arch=new Set(),imgs={};
  const L=[...files].map(f=>{const p=f.webkitRelativePath||f._p||f.name,a=p.split('/'),name=a.pop();return{f,p,name,dir:a.join(' / '),ext:(name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()}}).filter(x=>!x.name.startsWith('.')).sort((a,b)=>nat(a.p,b.p));
  for(const x of L)if(['pdf','cbz','cbr','zip'].includes(x.ext)){arch.add(x.dir);
   let id='usb:'+x.name+'|'+x.f.size;if(used.has(id))id+='|'+x.dir;used.add(id);const nm=x.name.replace(/\.\w+$/,'');
-  out.push({id,name:nm,folder:x.dir,type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,dir:!!x.dir})}
+  out.push({id,name:nm,folder:x.dir||fo||'',type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,dir:!!(x.dir||fo)})}
  for(const x of L)if(IMG.test(x.name)&&!(x.dir&&arch.has(x.dir)))(imgs[x.dir]??=[]).push(x);
  for(const d in imgs){const a=imgs[d],tot=a.reduce((s,x)=>s+x.f.size,0),last=d.split(' / ').pop();
   let id='usb:img:'+(d?last:a[0].name)+'|'+a.length+'|'+tot;if(used.has(id))id+='|'+d;used.add(id);
-  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:(d?(d.split(' / ').slice(0,-1).join(' / ')||d):''),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!d})}
+  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:(d?(d.split(' / ').slice(0,-1).join(' / ')||d):(fo||'')),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!(d||fo)})}
  return out}
 async function ingestUSB(comics){
  const have=new Map(lib.map(m=>[m.id,m])),news=[];let added=0,back=0,moved=0;
@@ -177,8 +178,8 @@ $('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset
 $('#q').oninput=()=>{lim=200;render()};$('#fb').onclick=goUp;
 const pickMain=async()=>{if(window.showDirectoryPicker){try{const d=await showDirectoryPicker(),out=[];toast('Scanning folder…');await walk(d,d.name+'/',out);ingest(out,true)}catch(e){if(e.name!=='AbortError')toast(e.message,3000)}}else{$('#fuf').value='';$('#fuf').click()}};
 $('#bu').onclick=pickMain;
-$('#up').onclick=()=>{$('#fu').value='';$('#fu').click()};$('#fu').onchange=e=>{const f=[...e.target.files];if(f.length)ingest(f,true)};
-$('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath))toast('Your device returned files, not a folder (folder picking needs iPadOS 18.4+ / a recent browser). Using the selected files instead.',7000);ingest(f,true)};
+$('#up').onclick=()=>{$('#fu').value='';$('#fu').click()};$('#fu').onchange=e=>{const f=[...e.target.files];if(f.length>1)chooseFolder(f,'You picked several comics. Keep them together in a folder, or add them as separate one-shots.');else if(f.length)ingest(f,true)};
+$('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath)){chooseFolder(f,'This iPad opened the normal file picker instead of a folder picker, so the app only received these files and not their folder. Give them a folder name to keep them together.');return}ingest(f,true)};
 // reader
 let spread=ls.spread==='1',cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),pg2=$('#pg2'),pw=$('#pw'),stage=$('#stage'),rd=$('#rd');
 const apply=()=>pw.style.transform=`translate(${X}px,${Y}px) scale(${S})`;
@@ -187,7 +188,7 @@ function zoom(n,cx=0,cy=0){n=Math.max(1,Math.min(6,n));X=cx-(cx-X)*n/S;Y=cy-(cy-
 async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!sess.has(id)){toast('💾 Use Browse or Upload to select this comic again. You were on page '+((+ls['pg:'+id]||0)+1)+'.',6000);pickMain();return}$('#ld').hidden=false;rd.hidden=false;
  try{const r=m.usb?{blobs:sess.get(id)}:await idb('b','readonly',s=>s.get(id));doc=await openDoc(m.type,r.blobs);cur=m;ls.last=id;if(m.usb&&m.n!==doc.n){m.n=doc.n;idb('m','readwrite',s=>s.put(m))}
   $('#ttl').textContent=m.name;$('#sl').max=doc.n;urls.clear();history.pushState({r:1},'');
-  await show(ls['rd:'+id]==='1'?0:Math.min(+ls['pg:'+id]||0,doc.n-1));rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
+  const st0=ls['rd:'+id]==='1'?0:Math.min(+ls['pg:'+id]||0,doc.n-1);await show(st0);if(st0>0)toast('Resumed where you left off: page '+(pi+1),2500);rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
  catch(e){const lost=m.usb&&/NotFound|NotReadable|Security/.test(e.name);if(lost){sess.delete(id);render()}toast(lost?'Cannot read the file. Is the drive still connected? Select it again.':'Cannot open: '+e.message,5000);closeRd(true)}}
 async function load(i){if(!urls.has(i))urls.set(i,doc.get(i).then(b=>URL.createObjectURL(b)));return urls.get(i)}
 const lft=i=>spread&&i>0?(i%2?i:i-1):i;
@@ -260,6 +261,8 @@ async function askDelete(ids,label){if(!ids.length||!confirm('Delete '+label+' f
 $('#sd').onclick=()=>{const ids=new Set(sel);selF.forEach(p=>lib.forEach(m=>{if(inF(m,p))ids.add(m.id)}));askDelete([...ids],ids.size+' comic'+(ids.size>1?'s':'')+(selF.size?' (including '+selF.size+' folder'+(selF.size>1?'s':'')+')':''))};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden)hidePop();else if(sel&&rd.hidden){sel=selF=null;selUI()}});
 $('#sp').classList.toggle('on',spread);$('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';$('#sp').classList.toggle('on',spread);if(doc)show(pi)};
+function guessFolder(files){const n=[...files].map(f=>f.name.replace(/\.\w+$/,''));if(n.length<2)return'';let p=n[0];for(const x of n)while(p&&!x.startsWith(p))p=p.slice(0,-1);return p.replace(/[\s_\-.#(]*\d*$/,'').replace(/\b(vol(ume)?|issue|no|ch(apter)?)\.?\s*$/i,'').replace(/[\s_\-.#(]+$/,'').trim()}
+function chooseFolder(files,why){sheet(`<h3>Add ${files.length} comics</h3><p class="mu" style="font-size:13px;margin:0 0 10px">${esc(why)}</p><input id="fnm" class="fin" placeholder="Folder name (use / to nest, e.g. Marvel / Saga)" value="${esc(guessFolder(files))}"><div style="display:flex;gap:8px;margin-top:12px"><button class="p" data-a="f" style="flex:1">Add to folder</button><button data-a="r" style="flex:1">No folder</button></div>`,e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const v=($('#fnm').value||'').split('/').map(t=>t.trim()).filter(Boolean).join(' / ');closeSheet();ingest(files,true,a==='f'?v:'')})}
 // bookmarks, settings, iPad niceties
 const sh=$('#sheet'),closeSheet=()=>sh.hidden=true;sh.onclick=e=>{if(e.target===sh)closeSheet()};
 const sheet=(h,fn)=>{sh.firstChild.innerHTML=h;sh.firstChild.onclick=fn||null;sh.hidden=false};
