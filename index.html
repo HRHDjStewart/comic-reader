@@ -121,7 +121,7 @@ const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectUR
 const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
 let cwd='',lim=200,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
-function scanUSB(files,fo){
+function scanUSB(files,fo){const auto=fo===1;if(auto)fo='';
  const out=[],used=new Set(),arch=new Set(),imgs={};
  const L=[...files].map(f=>{const p=f.webkitRelativePath||f._p||f.name,a=p.split('/'),name=a.pop();return{f,p,name,dir:a.join(' / '),ext:(name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()}}).filter(x=>!x.name.startsWith('.')).sort((a,b)=>nat(a.p,b.p));
  for(const x of L)if(['pdf','cbz','cbr','zip'].includes(x.ext)){arch.add(x.dir);
@@ -131,6 +131,9 @@ function scanUSB(files,fo){
  for(const d in imgs){const a=imgs[d],tot=a.reduce((s,x)=>s+x.f.size,0),last=d.split(' / ').pop();
   let id='usb:img:'+(d?last:a[0].name)+'|'+a.length+'|'+tot;if(used.has(id))id+='|'+d;used.add(id);
   out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:(d?(d.split(' / ').slice(0,-1).join(' / ')||d):(fo||'')),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!(d||fo)})}
+ if(auto){const sk=n=>n.replace(/[\s_\-.#(]*\d+.*$/,'').replace(/\b(vol(ume)?|issue|no|ch(apter)?)\.?\s*$/i,'').replace(/[\s_\-.#(]+$/,'').trim(),cnt={},disp={};
+  out.forEach(c=>{if(c.type==='img')return;const k=sk(c.name);c._k=k.toLowerCase();if(k.length>1){cnt[c._k]=(cnt[c._k]||0)+1;disp[c._k]??=k}});
+  out.forEach(c=>{if(c._k&&cnt[c._k]>1){c.folder=disp[c._k];c.dir=true}})}
  return out}
 async function ingestUSB(comics){
  const have=new Map(lib.map(m=>[m.id,m])),news=[];let added=0,back=0,moved=0;
@@ -169,7 +172,7 @@ function render(){banner();
   h+=sec('READING NOW',now.length,now.length?`<div class="strip">${now.map(cardH).join('')}</div>`:hint('Nothing in progress. Open a comic and it will show up here.'));
   h+=sec('UNREAD COMICS',L.length,L.length?grid(L):hint(lib.length?'No unread comics here.':'Your library is empty. <b>Browse</b>: choose a folder and the app scans it and all its subfolders. <b>Upload</b>: pick one or more individual comic files. (PDF, CBZ, CBR if ZIP-based, ZIP, JPG, PNG, WebP, GIF)'));
   h+=sec('READ COMICS',done.length,done.length?grid(done):hint('No finished comics yet. Press and hold a comic to mark it as read.'))}
- if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several.</p>`;
+ if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several. You can also drag a folder or files from the Files app onto this page.</p>`;
  $('#main').innerHTML=h}
 function goUp(){const par=cwd.split(SEP).slice(0,-1).join(SEP);cwd=par.length<=homeP.length?'':par;lim=200;scrollTo(0,0);render()}
 $('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset.x;
@@ -262,7 +265,17 @@ $('#sd').onclick=()=>{const ids=new Set(sel);selF.forEach(p=>lib.forEach(m=>{if(
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden)hidePop();else if(sel&&rd.hidden){sel=selF=null;selUI()}});
 $('#sp').classList.toggle('on',spread);$('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';$('#sp').classList.toggle('on',spread);if(doc)show(pi)};
 function guessFolder(files){const n=[...files].map(f=>f.name.replace(/\.\w+$/,''));if(n.length<2)return'';let p=n[0];for(const x of n)while(p&&!x.startsWith(p))p=p.slice(0,-1);return p.replace(/[\s_\-.#(]*\d*$/,'').replace(/\b(vol(ume)?|issue|no|ch(apter)?)\.?\s*$/i,'').replace(/[\s_\-.#(]+$/,'').trim()}
-function chooseFolder(files,why){sheet(`<h3>Add ${files.length} comics</h3><p class="mu" style="font-size:13px;margin:0 0 10px">${esc(why)}</p><input id="fnm" class="fin" placeholder="Folder name (use / to nest, e.g. Marvel / Saga)" value="${esc(guessFolder(files))}"><div style="display:flex;gap:8px;margin-top:12px"><button class="p" data-a="f" style="flex:1">Add to folder</button><button data-a="r" style="flex:1">No folder</button></div>`,e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const v=($('#fnm').value||'').split('/').map(t=>t.trim()).filter(Boolean).join(' / ');closeSheet();ingest(files,true,a==='f'?v:'')})}
+function chooseFolder(files,why){sheet(`<h3>Add ${files.length} comics</h3><p class="mu" style="font-size:13px;margin:0 0 10px">${esc(why)}</p><input id="fnm" class="fin" placeholder="Folder name (use / to nest, e.g. Marvel / Saga)" value="${esc(guessFolder(files))}"><div style="display:flex;gap:8px;margin-top:12px"><button data-a="f" style="flex:1">Add to this folder</button><button data-a="r" style="flex:1">No folder</button></div><button class="p" data-a="a" style="width:100%;margin-top:8px">✨ Auto-group by name</button><p class="mu" style="font-size:12px;margin:8px 0 0">Auto-group makes a folder for any name that appears on 2 or more comics (Saga 01 and Saga 02 go into "Saga"). Everything else stays as a one-shot at the top level.</p>`,e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const v=($('#fnm').value||'').split('/').map(t=>t.trim()).filter(Boolean).join(' / ');closeSheet();ingest(files,true,a==='a'?1:a==='f'?v:'')})}
+async function readEntry(en,path,out){if(en.isFile){await new Promise(r=>en.file(f=>{f._p=path+en.name;out.push(f);r()},r))}
+ else if(en.isDirectory){const rdr=en.createReader();for(;;){const b=await new Promise((ok,no)=>rdr.readEntries(ok,no));if(!b.length)break;for(const c of b)await readEntry(c,path+en.name+'/',out)}}}
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();const dt=e.dataTransfer;if(!dt)return;
+ const ens=[...(dt.items||[])].filter(i=>i.kind==='file').map(i=>i.webkitGetAsEntry?.()).filter(Boolean),fl=[...dt.files],out=[];toast('Scanning dropped items…');
+ try{for(const en of ens)await readEntry(en,'',out)}catch(err){}
+ if(!out.length)out.push(...fl);
+ if(!out.length)return toast('Nothing readable was dropped',3000);
+ if(out.some(f=>(f._p||'').includes('/'))||out.length===1)ingest(out,true);
+ else chooseFolder(out,'These files were dropped without a folder, so the app cannot see where they came from.')});
 // bookmarks, settings, iPad niceties
 const sh=$('#sheet'),closeSheet=()=>sh.hidden=true;sh.onclick=e=>{if(e.target===sh)closeSheet()};
 const sheet=(h,fn)=>{sh.firstChild.innerHTML=h;sh.firstChild.onclick=fn||null;sh.hidden=false};
