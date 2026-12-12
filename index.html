@@ -95,7 +95,7 @@ async function openDoc(type,blobs){
  if(!names.length)throw Error('no images found');
  return{n:names.length,get:async i=>z.file(names[i]).async('blob')};
 }
-async function thumb(blob){const bm=await createImageBitmap(blob),w=280,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
+async function thumb(blob){let bm;try{bm=await createImageBitmap(blob,{resizeWidth:280,resizeQuality:'medium'})}catch(e){bm=await createImageBitmap(blob)}const w=280,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
 // import
 const COMICX=/\.(pdf|cbz|cbr|zip|jpe?g|png|webp|gif)$/i;
 async function walk(dh,path,out,prog){const files=[],dirs=[];
@@ -166,14 +166,16 @@ async function quickZip(b){
  return{n:ents.length,async get(i){const x=ents[i];if(x.flag&1)throw Error('encrypted');
   const lh=new DataView(await b.slice(x.off,x.off+30).arrayBuffer()),st=x.off+30+lh.getUint16(26,true)+lh.getUint16(28,true),raw=b.slice(st,st+x.csz);
   if(x.meth===0)return raw;if(x.meth===8)return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();throw Error('method')}}}
-async function coverDoc(type,blobs){if(type==='zip'){try{return await quickZip(blobs[0])}catch(e){}}return openDoc(type,blobs)}
+async function coverDoc(type,blobs){if(type==='zip'){const h=new Uint8Array(await blobs[0].slice(0,4).arrayBuffer());if(h[0]===0x52&&h[1]===0x61)throw Error('RAR');try{return await quickZip(blobs[0])}catch(e){}}return openDoc(type,blobs)}
+function paintCover(m){if(!m.cover)return;if(!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));document.querySelectorAll('.card[data-id]').forEach(c=>{if(c.dataset.id!==m.id)return;const ph=c.querySelector('.ph');if(ph){const im=new Image();im.alt='';im.src=covers.get(m.id);ph.replaceWith(im)}})}
 let cvBusy=0;
 async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;
- try{const todo=lib.filter(m=>m.usb&&!m.cover&&!m.bad&&(m.kept||sess.has(m.id))).sort((a,b)=>nat(a.name,b.name)),total=todo.length;let i=0;
-  const work=async()=>{while(i<todo.length){const m=todo[i++];
-   try{const d=await coverDoc(m.type,sess.get(m.id)||(await idb('b','readonly',s=>s.get(m.id))).blobs);m.cover=await thumb(await d.get(0,300));m.n=d.n;await idb('m','readwrite',s=>s.put(m))}catch(e){m.bad=1}
-   done++;toast(`Creating covers… ${done}/${total}`);if(done%12===0)render()}};
-  await Promise.all([work(),work(),work(),work()])}
+ try{const todo=lib.filter(m=>m.usb&&!m.cover&&!m.bad&&(m.kept||sess.has(m.id))).sort((a,b)=>nat(a.name,b.name)),total=todo.length;let vis=new Set(),vt=0;
+  const next=()=>{if(Date.now()-vt>1500){vt=Date.now();vis=new Set([...document.querySelectorAll('.card[data-id]')].map(c=>c.dataset.id))}const k=todo.findIndex(m=>vis.has(m.id));return todo.splice(k<0?0:k,1)[0]};
+  const work=async()=>{while(todo.length){const m=next();
+   try{const d=await coverDoc(m.type,sess.get(m.id)||(await idb('b','readonly',s=>s.get(m.id))).blobs);m.cover=await thumb(await d.get(0,300));m.n=d.n;await idb('m','readwrite',s=>s.put(m));paintCover(m)}catch(e){m.bad=1}
+   done++;toast(`Creating covers… ${done}/${total}`)}};
+  await Promise.all(Array.from({length:6},()=>work()))}
  finally{cvBusy=0;awake();render();if(done)toast('Covers ready',1500)}}
 const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style="opacity:.55">${esc(a.join(' / '))} / </span>${l}`:l};
 let hasRoot=false;
