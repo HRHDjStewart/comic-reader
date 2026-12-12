@@ -32,7 +32,7 @@ h2{font-size:14px;color:var(--mu);margin:22px 0 10px;font-weight:600;letter-spac
 #ttl{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #sl{flex:1;accent-color:var(--ac)}
 #ld,#toast{position:fixed;left:50%;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:20px;z-index:20;font-size:13px;max-width:90%}
-#ld{top:50%}#toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+#ld{top:50%}#toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 .off .cv{opacity:.4}.bd{position:absolute;top:5px;left:5px;background:#000b;border-radius:6px;padding:1px 6px;font-size:11px}.mu{color:var(--mu)}
 #bn{margin:4px 14px;padding:10px 14px;border-radius:10px;background:#2a2550;display:flex;gap:10px;align-items:center;justify-content:space-between}
 #sheet{position:fixed;inset:0;z-index:25;background:#0009;display:flex;align-items:flex-end;justify-content:center}
@@ -57,14 +57,20 @@ header button b{display:block;font-weight:600}header button small{display:block;
 #sp.on{background:var(--ac);border-color:var(--ac)}#pop .dgt{color:#ff6b6b}
 .fin{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a2e3a;background:var(--bg);color:var(--tx);font:inherit}
 .sh label.kp{justify-content:flex-start;border:0;padding:12px 0 0;font-size:14px}.kp small{display:block;color:var(--mu);font-size:12px}
+#pb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#000d;padding:10px 16px;border-radius:14px;z-index:21;width:min(420px,90%);font-size:13px}
+#pb .pbar{height:5px;background:#333;border-radius:4px;margin-top:7px;overflow:hidden}#pbi{display:block;height:100%;background:var(--ac);width:0;transition:width .2s}
+#pb.ind #pbi{width:40%;animation:ind 1s linear infinite}@keyframes ind{from{margin-left:-40%}to{margin-left:100%}}
+.dense .grid{grid-template-columns:repeat(5,1fr);gap:8px}.dense .card b{font-size:10px;margin-top:3px}.dense .sb{display:none}
+.dense .rb,.dense .bm,.dense .bd{font-size:9px;padding:0 4px}.dense .rb{left:3px;bottom:3px}.dense .bm{right:3px;bottom:3px}.dense .bd{top:3px;left:3px}
+.dense .ck{width:18px;height:18px;font-size:11px;top:3px;right:3px}.dense .fo{font-size:30px}.dense .ph{font-size:9px;padding:3px}.dense .strip .card{flex:0 0 64px}.dense h2{margin:14px 0 6px}
 </style></head><body>
-<div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="rs" hidden><b>↻ Scan</b><small id="rsn">check for changes</small></button><button id="bu" class="p"><b>📂 Browse</b><small>choose your Comics folder</small></button><input id="q" type="search" placeholder="Search comics…"></header>
+<div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="rs" hidden><b>↻ Scan</b><small id="rsn">check for changes</small></button><button id="bu" class="p"><b>📂 Browse</b><small>choose your Comics folder</small></button><input id="q" type="search" placeholder="Search comics…"><button id="dn" style="order:3">▦ 5 across</button></header>
 <main id="main"></main></div>
 <div id="rd" hidden class="hide"><div id="stage"><div id="pw"><img id="pg" alt=""><img id="pg2" alt="" hidden></div></div>
 <div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="sp" title="Two-page spread">▯▯</button><button id="bk" title="Bookmark">☆</button><button id="bl" title="Bookmarks">🔖</button><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
 <div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
 
-<input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="popbg" hidden></div><div id="pop" hidden></div><div id="selbar" hidden><button id="sc">✕</button><span id="sn">0 selected</span><button id="sa">Select all</button><button id="sd" class="dg">🗑 Delete</button></div><div id="toast" hidden></div>
+<input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="pb" hidden><div id="pbt"></div><div class="pbar"><i id="pbi"></i></div></div><div id="popbg" hidden></div><div id="pop" hidden></div><div id="selbar" hidden><button id="sc">✕</button><span id="sn">0 selected</span><button id="sa">Select all</button><button id="sd" class="dg">🗑 Delete</button></div><div id="toast" hidden></div>
 <script>
 const $=s=>document.querySelector(s),ls=localStorage,IMG=/\.(jpe?g|png|webp|gif)$/i;
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
@@ -122,7 +128,8 @@ async function ingest(files,usb,fo,keep){if(usb){const c=scanUSB(files,fo);if(!c
 let lib=[];const covers=new Map();
 const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&(p>0||!!ls['ts:'+m.id]),pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
 const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),b=bms(m.id).length,sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
- return`<div class="card${m.usb&&!m.kept&&!sess.has(m.id)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}${b?`<span class="bm">🔖 ${b}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!m.kept&&!sess.has(m.id)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
+ return`<div class="card${m.usb&&!linked(m)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}${b?`<span class="bm">🔖 ${b}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!linked(m)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
+const linked=m=>m.kept||sess.has(m.id)||(hasRoot&&!!(m.path||m.paths)),coverable=m=>m.usb&&!m.cover&&!m.bad&&linked(m);
 const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
 let cwd='',lim=200,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
@@ -131,55 +138,60 @@ function scanUSB(files,fo){const auto=fo===1;if(auto)fo='';
  const L=[...files].map(f=>{const p=f.webkitRelativePath||f._p||f.name,a=p.split('/'),name=a.pop();return{f,p,name,dir:a.join(' / '),ext:(name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()}}).filter(x=>!x.name.startsWith('.')).sort((a,b)=>nat(a.p,b.p));
  for(const x of L)if(['pdf','cbz','cbr','zip'].includes(x.ext)){arch.add(x.dir);
   let id='usb:'+x.name+'|'+x.f.size;if(used.has(id))id+='|'+x.dir;used.add(id);const nm=x.name.replace(/\.\w+$/,'');
-  out.push({id,name:nm,folder:x.dir||fo||'',type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,dir:!!(x.dir||fo)})}
+  out.push({id,name:nm,folder:x.dir||fo||'',type:x.ext==='pdf'?'pdf':'zip',blobs:[x.f],usb:1,size:x.f.size,path:x.p,dir:!!(x.dir||fo)})}
  for(const x of L)if(IMG.test(x.name)&&!(x.dir&&arch.has(x.dir)))(imgs[x.dir]??=[]).push(x);
  for(const d in imgs){const a=imgs[d],tot=a.reduce((s,x)=>s+x.f.size,0),last=d.split(' / ').pop();
   let id='usb:img:'+(d?last:a[0].name)+'|'+a.length+'|'+tot;if(used.has(id))id+='|'+d;used.add(id);
-  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:(d?(d.split(' / ').slice(0,-1).join(' / ')||d):(fo||'')),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,dir:!!(d||fo)})}
+  out.push({id,name:d?last:'Images: '+a[0].name.replace(/\.\w+$/,'')+(a.length>1?' +'+(a.length-1):''),folder:(d?(d.split(' / ').slice(0,-1).join(' / ')||d):(fo||'')),type:'img',blobs:a.map(x=>x.f),usb:1,size:tot,paths:a.map(x=>x.p),dir:!!(d||fo)})}
  if(auto){const sk=n=>n.replace(/[\s_\-.#(]*\d+.*$/,'').replace(/\b(vol(ume)?|issue|no|ch(apter)?)\.?\s*$/i,'').replace(/[\s_\-.#(]+$/,'').trim(),cnt={},disp={};
   out.forEach(c=>{if(c.type==='img')return;const k=sk(c.name);c._k=k.toLowerCase();if(k.length>1){cnt[c._k]=(cnt[c._k]||0)+1;disp[c._k]??=k}});
   out.forEach(c=>{if(c._k&&cnt[c._k]>1){c.folder=disp[c._k];c.dir=true}})}
  return out}
 async function ingestUSB(comics,keep,quiet){
- const have=new Map(lib.map(m=>[m.id,m])),news=[];let added=0,back=0,moved=0;
+ const have=new Map(lib.map(m=>[m.id,m])),news=[],ns=new Set(),mark=m=>{if(!ns.has(m)){ns.add(m);news.push(m)}};let added=0,back=0,moved=0;
  for(const c of comics){const m=have.get(c.id);sess.set(c.id,c.blobs);
-  if(m){back++;if(c.dir&&c.folder!==m.folder){m.folder=c.folder;news.push(m);moved++}}
-  else{added++;news.push({id:c.id,name:c.name,folder:c.folder,type:c.type,n:0,cover:null,usb:1,size:c.size})}}
- if(keep){const nm=new Map(news.map(x=>[x.id,x]));let i=0,fail=0;
-  for(const c of comics){const m=have.get(c.id)||nm.get(c.id);if(m&&m.kept)continue;toast(`Saving copies in the app… ${++i}/${comics.length}`);
-   try{await idb('b','readwrite',s=>s.put({id:c.id,blobs:c.blobs}));if(m){m.kept=1;if(!nm.has(m.id)){nm.set(m.id,m);news.push(m)}}}catch(e){fail=1;break}}
+  if(m){back++;if(c.dir&&c.folder!==m.folder){m.folder=c.folder;mark(m);moved++}
+   if(c.path!==m.path||(c.paths||[]).join('|')!==(m.paths||[]).join('|')){m.path=c.path;m.paths=c.paths;mark(m)}}
+  else{added++;mark({id:c.id,name:c.name,folder:c.folder,type:c.type,n:0,cover:null,usb:1,size:c.size,path:c.path,paths:c.paths})}}
+ if(keep){let i=0,fail=0;
+  for(const c of comics){const m=have.get(c.id)||news.find(x=>x.id===c.id);if(m&&m.kept)continue;toast(`Saving copies in the app… ${++i}/${comics.length}`);
+   try{await idb('b','readwrite',s=>s.put({id:c.id,blobs:c.blobs}));if(m){m.kept=1;mark(m)}}catch(e){fail=1;break}}
   if(fail)toast('Not enough storage to keep copies of everything. The rest stay linked only.',6000)}
  await idb('m','readwrite',s=>{news.forEach(x=>s.put(x))});
  lib=await idb('m','readonly',s=>s.getAll());render();
- if(!quiet)toast(`Found ${comics.length} comics: ${added} new, ${back} already known${moved?', folders updated':''}. Saved reading positions restored.`,6000);
+ if(!quiet)toast(`Found ${comics.length} comics: ${added} new, ${back} already known${moved?', folders updated':''}.`,6000);
  navigator.storage?.persist?.();makeCovers();return{added,back,moved}}
 async function quickZip(b){
- const tail=new Uint8Array(await b.slice(Math.max(0,b.size-70000)).arrayBuffer()),dv=new DataView(tail.buffer);let e=-1;
+ const T=Math.min(b.size,98304),t0=b.size-T,tail=new Uint8Array(await b.slice(t0).arrayBuffer()),dv=new DataView(tail.buffer);let e=-1;
  for(let i=tail.length-22;i>=0;i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
  if(e<0)throw Error('not zip');const cnt=dv.getUint16(e+10,true),cdSize=dv.getUint32(e+12,true),cdOff=dv.getUint32(e+16,true);
  if(cnt===0xffff||cdOff===0xffffffff)throw Error('zip64');
- const cd=new DataView(await b.slice(cdOff,cdOff+cdSize).arrayBuffer()),u8=new Uint8Array(cd.buffer),ents=[];let p=0;
+ const cd=cdOff>=t0?new DataView(tail.buffer,cdOff-t0,cdSize):new DataView(await b.slice(cdOff,cdOff+cdSize).arrayBuffer()),u8=new Uint8Array(cd.buffer,cd.byteOffset,cd.byteLength),ents=[];let p=0;
  for(let k=0;k<cnt&&p+46<=cd.byteLength;k++){if(cd.getUint32(p,true)!==0x02014b50)break;
   const flag=cd.getUint16(p+8,true),meth=cd.getUint16(p+10,true),csz=cd.getUint32(p+20,true),nl=cd.getUint16(p+28,true),xl=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true),off=cd.getUint32(p+42,true),name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;
   if(!name.endsWith('/')&&IMG.test(name)&&!/__MACOSX|\/\./.test(name))ents.push({name,meth,csz,off,flag})}
  if(!ents.length)throw Error('no images');ents.sort((a,c)=>nat(a.name,c.name));
  return{n:ents.length,async get(i){const x=ents[i];if(x.flag&1)throw Error('encrypted');
-  const lh=new DataView(await b.slice(x.off,x.off+30).arrayBuffer()),st=x.off+30+lh.getUint16(26,true)+lh.getUint16(28,true),raw=b.slice(st,st+x.csz);
+  let buf=await b.slice(x.off,Math.min(b.size,x.off+30+512+x.csz)).arrayBuffer(),lh=new DataView(buf),st=30+lh.getUint16(26,true)+lh.getUint16(28,true);
+  if(st+x.csz>buf.byteLength){buf=await b.slice(x.off,x.off+st+x.csz).arrayBuffer()}
+  const raw=new Blob([buf.slice(st,st+x.csz)]);
   if(x.meth===0)return raw;if(x.meth===8)return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();throw Error('method')}}}
 async function coverDoc(type,blobs){if(type==='zip'){const h=new Uint8Array(await blobs[0].slice(0,4).arrayBuffer());if(h[0]===0x52&&h[1]===0x61)throw Error('RAR');try{return await quickZip(blobs[0])}catch(e){}}return openDoc(type,blobs)}
 function paintCover(m){if(!m.cover)return;if(!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));document.querySelectorAll('.card[data-id]').forEach(c=>{if(c.dataset.id!==m.id)return;const ph=c.querySelector('.ph');if(ph){const im=new Image();im.alt='';im.src=covers.get(m.id);ph.replaceWith(im)}})}
 let cvBusy=0;
-async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;
- try{const todo=lib.filter(m=>m.usb&&!m.cover&&!m.bad&&(m.kept||sess.has(m.id))).sort((a,b)=>nat(a.name,b.name)),total=todo.length;let vis=new Set(),vt=0;
-  const next=()=>{if(Date.now()-vt>1500){vt=Date.now();vis=new Set([...document.querySelectorAll('.card[data-id]')].map(c=>c.dataset.id))}const k=todo.findIndex(m=>vis.has(m.id));return todo.splice(k<0?0:k,1)[0]};
+async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;const pend=[],flush=async()=>{if(!pend.length)return;const b=pend.splice(0);await idb('m','readwrite',s=>{b.forEach(x=>s.put(x))})};
+ try{const todo=lib.filter(coverable).sort((a,b)=>nat(a.name,b.name)),total=todo.length;let vis=new Set(),vt=0;if(!total)return;
+  const near=()=>{const H=innerHeight;return new Set([...document.querySelectorAll('.card[data-id] .ph')].filter(p=>{const r=p.getBoundingClientRect();return r.bottom>-H&&r.top<H*2}).map(p=>p.closest('.card').dataset.id))};
+  const next=()=>{if(Date.now()-vt>500){vt=Date.now();vis=near()}const k=todo.findIndex(m=>vis.has(m.id));return todo.splice(k<0?0:k,1)[0]};
   const work=async()=>{while(todo.length){const m=next();
-   try{const d=await coverDoc(m.type,sess.get(m.id)||(await idb('b','readonly',s=>s.get(m.id))).blobs);m.cover=await thumb(await d.get(0,300));m.n=d.n;await idb('m','readwrite',s=>s.put(m));paintCover(m)}catch(e){m.bad=1}
-   done++;toast(`Creating covers… ${done}/${total}`)}};
-  await Promise.all(Array.from({length:6},()=>work()))}
- finally{cvBusy=0;awake();render();if(done)toast('Covers ready',1500)}}
+   try{const bl=m.kept?(await idb('b','readonly',s=>s.get(m.id))).blobs:(sess.get(m.id)||await filesFor(m,false)),d=await coverDoc(m.type,bl);m.cover=await thumb(await d.get(0,300));m.n=d.n;pend.push(m);try{paintCover(m)}catch(e){}if(pend.length>=10)await flush()}
+   catch(e){if(e.message==='perm'){todo.length=0;return}m.bad=1}
+   done++;progress('Creating covers '+done.toLocaleString()+' / '+total.toLocaleString(),done/total)}};
+  await Promise.all(Array.from({length:10},()=>work()))}
+ finally{try{await flush()}catch(e){}cvBusy=0;awake();progress(null);render();if(done)toast('Covers ready',1500)}}
 const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style="opacity:.55">${esc(a.join(' / '))} / </span>${l}`:l};
 let hasRoot=false;
-function banner(){const n=lib.filter(m=>m.usb&&!m.kept&&!sess.has(m.id)).length,r=$('#rs');r.hidden=!(hasRoot||n>0);r.classList.toggle('p',n>0);$('#rsn').textContent=n?'tap to reconnect ('+n+')':'check for changes';$('#bu small').textContent=hasRoot?'change Comics folder':'choose your Comics folder'}
+function banner(){const n=lib.filter(m=>m.usb&&!linked(m)).length,r=$('#rs');r.hidden=!(hasRoot||n>0);r.classList.toggle('p',n>0);$('#rsn').textContent=n?'scan once to update ('+n+')':'check for changes';$('#bu small').textContent=hasRoot?'change Comics folder':'choose your Comics folder'}
 function render(){banner();
  const q=$('#q').value.toLowerCase().trim(),root={n:'',p:'',f:new Map(),c:[],t:0,r:0};
  for(const m of lib){const rr=stt(m).r?1:0;let nd=root;nd.t++;nd.r+=rr;
@@ -213,18 +225,36 @@ let wl=null;
 async function keepAwake(on){try{if(on){if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
 const awake=()=>keepAwake(!!(scanBusy||cvBusy));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;awake();
- if(!cvBusy&&lib.some(m=>m.usb&&!m.cover&&!m.bad&&(m.kept||sess.has(m.id))))makeCovers()});
+ if(!cvBusy&&lib.some(coverable))makeCovers()});
+function progress(t,p){const b=$('#pb');if(t==null){b.hidden=true;return}b.hidden=false;$('#pbt').textContent=t;b.classList.toggle('ind',p==null);$('#pbi').style.width=p==null?'':Math.round(p*100)+'%'}
+async function listAll(dh,path,out,prog){for await(const[n,h]of dh.entries()){if(n.startsWith('.'))continue;if(h.kind==='directory')await listAll(h,path+n+'/',out,prog);else if(COMICX.test(n)){out.push({n,h,dh,p:path+n});if(prog&&out.length%100===0)prog(out.length)}}}
+async function filesFor(m,ask){const r=await getRoot();if(!r||!r.handle)throw Error('noroot');
+ let p=await r.handle.queryPermission({mode:'read'});if(p!=='granted'){if(!ask)throw Error('perm');p=await r.handle.requestPermission({mode:'read'});if(p!=='granted')throw Error('perm')}
+ const out=await Promise.all((m.paths||[m.path]).map(async path=>{const sg=path.split('/');if(sg[0]!==r.handle.name)throw Error('notfound');let h=r.handle;for(const x of sg.slice(1,-1))h=await h.getDirectoryHandle(x);const nm=sg[sg.length-1],f=await(await h.getFileHandle(nm)).getFile();f._d=h;f._n=nm;f._p=path;return f}));
+ sess.set(m.id,out);return out}
 let scanBusy=0;
 async function scanRoot(h,auto){if(scanBusy)return toast('Already scanning…',1500);scanBusy=1;awake();
- try{const out=[];let last=0;toast('Scanning '+h.name+'…');
-  await walk(h,h.name+'/',out,n=>{if(Date.now()-last>250){last=Date.now();toast('Scanning '+h.name+'… '+n+' files found')}});
-  const comics=scanUSB(out);if(!comics.length)return toast('No comics found in '+h.name+'. Library left unchanged.',4000);
-  const found=new Set(comics.map(c=>c.id)),gone=lib.filter(m=>m.usb&&!m.kept&&m.folder.split(SEP)[0]===h.name&&!found.has(m.id)).map(m=>m.id);
-  const r=await ingestUSB(comics,false,true);
+ try{const first=!lib.some(m=>m.usb&&!m.kept&&m.folder.split(SEP)[0]===h.name),ents=[];
+  progress(first?'Looking through folders…':'Checking for changes…',null);
+  await listAll(h,h.name+'/',ents,n=>{if(first)progress('Looking through folders… '+n.toLocaleString()+' files',null)});
+  if(!ents.length){progress(null);return toast('No comics found in '+h.name+'. Library left unchanged.',4000)}
+  const known=new Map();lib.forEach(m=>{if(m.usb&&!m.kept)(m.paths||(m.path?[m.path]:[])).forEach(p=>known.set(p,m))});
+  const isA=n=>/\.(pdf|cbz|cbr|zip)$/i.test(n),dirOf=e=>e.p.slice(0,e.p.length-e.n.length),archDirs=new Set(ents.filter(e=>isA(e.n)).map(dirOf)),keep=new Set(),need=[],imgDirs={};
+  for(const e of ents){if(isA(e.n)){const m=known.get(e.p);if(m)keep.add(m.id);else need.push(e)}else{const d=dirOf(e);if(!archDirs.has(d))(imgDirs[d]??=[]).push(e)}}
+  const imgKnown=new Map();lib.forEach(m=>{if(m.usb&&m.type==='img'&&m.paths)imgKnown.set(m.paths.join('|'),m)});
+  for(const d in imgDirs){const a=imgDirs[d].sort((x,y)=>nat(x.p,y.p)),m=imgKnown.get(a.map(x=>x.p).join('|'));if(m)keep.add(m.id);else need.push(...a)}
+  const files=[];let done=0;
+  for(let i=0;i<need.length;i+=40){await Promise.all(need.slice(i,i+40).map(async e=>{try{const f=await e.h.getFile();f._p=e.p;f._d=e.dh;f._n=e.n;files.push(f)}catch(x){}done++}));
+   progress((first?'Scanning files ':'Reading new files ')+done.toLocaleString()+' / '+need.length.toLocaleString(),done/need.length)}
+  const comics=scanUSB(files),found=new Set([...keep,...comics.map(c=>c.id)]);
+  const gone=lib.filter(m=>m.usb&&!m.kept&&m.folder.split(SEP)[0]===h.name&&!found.has(m.id)).map(m=>m.id);
+  progress(null);
+  const r=comics.length?await ingestUSB(comics,false,true):{added:0,moved:0};
   if(gone.length){await delMany(gone,true);render()}
   const bits=[];if(r.added)bits.push('+'+r.added+' new');if(gone.length)bits.push('−'+gone.length+' removed');if(r.moved)bits.push(r.moved+' moved');
-  if(bits.length)toast('Scan done: '+bits.join(', '),5000);else if(!auto)toast('Scan done: no changes',2500);else $('#toast').hidden=true}
- catch(e){toast('Scan failed: '+e.message,5000)}finally{scanBusy=0;awake()}}
+  if(bits.length)toast('Scan done: '+bits.join(', '),5000);else if(!auto)toast('Scan done: no changes',2500);
+  makeCovers()}
+ catch(e){progress(null);toast('Scan failed: '+e.message,5000)}finally{scanBusy=0;awake()}}
 async function rescan(){const r=await getRoot();if(!r||!r.handle)return pickMain();
  try{let p=await r.handle.queryPermission({mode:'read'});if(p!=='granted')p=await r.handle.requestPermission({mode:'read'});
   if(p!=='granted')return toast('Allow access to your comics folder to continue',4000);await scanRoot(r.handle)}
@@ -237,13 +267,17 @@ const pickMain=async()=>{const r=await getRoot();
   sheet('<h3>Pick your Comics folder</h3><p class="mu" style="font-size:14px">Android does not let Chrome open the Downloads folder itself, or the top of your phone storage. Pick the Comics folder you made inside Downloads (for example Download/Comics), or a folder such as Documents/Comics.</p><div style="display:flex;gap:8px;margin-top:12px"><button class="p" data-a="go" style="flex:1">Pick a folder</button><button data-a="x" style="flex:1">Cancel</button></div>',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();if(a==='go')pickDir()})}
  else pickDir()};
 $('#bu').onclick=pickMain;
+let dense=ls.dense==='1';const applyDense=()=>{$('#lib').classList.toggle('dense',dense);$('#dn').textContent=dense?'▢ 2 across':'▦ 5 across'};
+$('#dn').onclick=()=>{dense=!dense;ls.dense=dense?'1':'0';applyDense()};applyDense();
 $('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath)){chooseFolder(f,'This browser opened the normal file picker instead of a folder picker, so the app only received these files and not their folder. Give them a folder name to keep them together.');return}ingest(f,true)};
 // reader
 let spread=ls.spread==='1',cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),pg2=$('#pg2'),pw=$('#pw'),stage=$('#stage'),rd=$('#rd');
 const apply=()=>pw.style.transform=`translate(${X}px,${Y}px) scale(${S})`;
 function clamp(){const cw=pg.clientWidth+(pg2.hidden?0:pg2.clientWidth),ch=Math.max(pg.clientHeight,pg2.hidden?0:pg2.clientHeight),mx=Math.max(0,(cw*S-stage.clientWidth)/2),my=Math.max(0,(ch*S-stage.clientHeight)/2);X=Math.max(-mx,Math.min(mx,X));Y=Math.max(-my,Math.min(my,Y));if(S===1)X=Y=0}
 function zoom(n,cx=0,cy=0){n=Math.max(1,Math.min(6,n));X=cx-(cx-X)*n/S;Y=cy-(cy-Y)*n/S;S=n;clamp();apply()}
-async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!m.kept&&!sess.has(id)){toast('↻ Reconnecting to your Comics folder. You were on page '+((+ls['pg:'+id]||0)+1)+'.',6000);rescan();return}$('#ld').hidden=false;rd.hidden=false;
+async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!m.kept&&!sess.has(id)){if(hasRoot&&(m.path||m.paths)){$('#ld').hidden=false;rd.hidden=false;
+  try{await filesFor(m,true)}catch(e){closeRd(true);toast(e.message==='perm'?'Allow access to your Comics folder to open comics':'Could not find this file. Tap ↻ Scan to refresh the library.',5000);return}}
+ else{toast('↻ Tap Scan once to link this comic to your folder.',4000);return}}$('#ld').hidden=false;rd.hidden=false;
  try{const r=m.usb&&!m.kept&&sess.has(id)?{blobs:sess.get(id)}:await idb('b','readonly',s=>s.get(id));doc=await openDoc(m.type,r.blobs);cur=m;ls.last=id;if(m.usb&&m.n!==doc.n){m.n=doc.n;idb('m','readwrite',s=>s.put(m))}
   $('#ttl').textContent=m.name;$('#sl').max=doc.n;urls.clear();history.pushState({r:1},'');
   const st0=ls['rd:'+id]==='1'?0:Math.min(+ls['pg:'+id]||0,doc.n-1);await show(st0);if(st0>0)toast('Resumed where you left off: page '+(pi+1),2500);rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
@@ -314,7 +348,7 @@ function toggleSelF(p){selF.has(p)?selF.delete(p):selF.add(p);selUI()}
 $('#sc').onclick=()=>{sel=selF=null;selUI()};$('#sa').onclick=()=>{viewIds.forEach(i=>sel.add(i));viewF.forEach(p=>selF.add(p));selUI()};
 async function delMany(ids,keep){const d=await db;await new Promise((ok,no)=>{const t=d.transaction(['m','b'],'readwrite');ids.forEach(i=>{t.objectStore('m').delete(i);t.objectStore('b').delete(i)});t.oncomplete=ok;t.onerror=()=>no(t.error)});
  const set=new Set(ids);ids.forEach(i=>{sess.delete(i);if(!keep)['pg','rd','ts','bm'].forEach(k=>localStorage.removeItem(k+':'+i))});lib=lib.filter(m=>!set.has(m.id))}
-const canDel=i=>{const b=sess.get(i);return !!(b&&b[0]&&b[0]._d)};
+const canDel=i=>{const b=sess.get(i);if(b&&b[0]&&b[0]._d)return true;const m=lib.find(x=>x.id===i);return !!(hasRoot&&m&&m.usb&&!m.kept&&(m.path||m.paths))};
 async function pruneEmpty(folders,root){if(!root||!root.handle)return;const set=new Set();
  for(const p of folders){const base=p.split(SEP).length;set.add(p);lib.forEach(m=>{if(m.folder&&inF(m,p)){const sg=m.folder.split(SEP);for(let k=base;k<=sg.length;k++)set.add(sg.slice(0,k).join(SEP))}})}
  for(const p of [...set].sort((a,b)=>b.split(SEP).length-a.split(SEP).length)){const sg=p.split(SEP);if(sg.length<2)continue;
@@ -322,7 +356,7 @@ async function pruneEmpty(folders,root){if(!root||!root.handle)return;const set=
 async function deleteFiles(ids,folders){const done=[],failed=[],no=[],root=await getRoot();let granted=false;
  if(ids.some(canDel)&&root&&root.handle){try{let p=await root.handle.queryPermission({mode:'readwrite'});if(p!=='granted')p=await root.handle.requestPermission({mode:'readwrite'});granted=p==='granted'}catch(e){}}
  for(const id of ids){if(!canDel(id)){no.push(id);continue}if(!granted){failed.push(id);continue}
-  try{for(const f of sess.get(id))await f._d.removeEntry(f._n);done.push(id)}catch(e){failed.push(id)}}
+  try{const fl=sess.get(id)||await filesFor(lib.find(x=>x.id===id),true);for(const f of fl)await f._d.removeEntry(f._n);done.push(id)}catch(e){failed.push(id)}}
  if(granted&&done.length)await pruneEmpty(folders||[],root);
  return{done,failed,no,granted}}
 function askDelete(ids,label,folders){if(!ids.length)return;const n=ids.filter(canDel).length,rest=ids.length-n;
@@ -359,5 +393,5 @@ document.addEventListener('gesturestart',e=>e.preventDefault());navigator.storag
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{ip?.prompt();ip=null;$('#inst').hidden=true};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-idb('m','readonly',s=>s.getAll()).then(r=>{lib=r;render();refreshRoot();autoScan()});
+idb('m','readonly',s=>s.getAll()).then(r=>{lib=r;render();refreshRoot()});
 </script></body></html>
