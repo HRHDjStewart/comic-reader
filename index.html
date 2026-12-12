@@ -59,7 +59,7 @@ header button b{display:block;font-weight:600}header button small{display:block;
 .sh label.kp{justify-content:flex-start;border:0;padding:12px 0 0;font-size:14px}.kp small{display:block;color:var(--mu);font-size:12px}
 </style></head><body>
 <div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="rs" hidden><b>↻ Scan</b><small id="rsn">check for changes</small></button><button id="bu" class="p"><b>📂 Browse</b><small>choose your Comics folder</small></button><input id="q" type="search" placeholder="Search comics…"></header>
-<div id="bn" hidden></div><main id="main"></main></div>
+<main id="main"></main></div>
 <div id="rd" hidden class="hide"><div id="stage"><div id="pw"><img id="pg" alt=""><img id="pg2" alt="" hidden></div></div>
 <div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="sp" title="Two-page spread">▯▯</button><button id="bk" title="Bookmark">☆</button><button id="bl" title="Bookmarks">🔖</button><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
 <div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
@@ -122,7 +122,7 @@ async function ingest(files,usb,fo,keep){if(usb){const c=scanUSB(files,fo);if(!c
 let lib=[];const covers=new Map();
 const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&(p>0||!!ls['ts:'+m.id]),pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
 const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),b=bms(m.id).length,sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
- return`<div class="card${m.usb&&!m.kept&&!sess.has(m.id)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}${b?`<span class="bm">🔖 ${b}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!m.kept&&!sess.has(m.id)?'<span class="bd">↻ Select again</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
+ return`<div class="card${m.usb&&!m.kept&&!sess.has(m.id)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}${b?`<span class="bm">🔖 ${b}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!m.kept&&!sess.has(m.id)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
 const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
 let cwd='',lim=200,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
@@ -168,15 +168,16 @@ async function quickZip(b){
   if(x.meth===0)return raw;if(x.meth===8)return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();throw Error('method')}}}
 async function coverDoc(type,blobs){if(type==='zip'){try{return await quickZip(blobs[0])}catch(e){}}return openDoc(type,blobs)}
 let cvBusy=0;
-async function makeCovers(){if(cvBusy)return;cvBusy=1;let done=0;
+async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;
  try{const todo=lib.filter(m=>m.usb&&!m.cover&&!m.bad&&(m.kept||sess.has(m.id))).sort((a,b)=>nat(a.name,b.name)),total=todo.length;let i=0;
   const work=async()=>{while(i<todo.length){const m=todo[i++];
    try{const d=await coverDoc(m.type,sess.get(m.id)||(await idb('b','readonly',s=>s.get(m.id))).blobs);m.cover=await thumb(await d.get(0,300));m.n=d.n;await idb('m','readwrite',s=>s.put(m))}catch(e){m.bad=1}
    done++;toast(`Creating covers… ${done}/${total}`);if(done%12===0)render()}};
   await Promise.all([work(),work(),work(),work()])}
- finally{cvBusy=0;render();if(done)toast('Covers ready',1500)}}
+ finally{cvBusy=0;awake();render();if(done)toast('Covers ready',1500)}}
 const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style="opacity:.55">${esc(a.join(' / '))} / </span>${l}`:l};
-function banner(){const n=lib.filter(m=>m.usb&&!m.kept&&!sess.has(m.id)).length,b=$('#bn');b.hidden=!n;b.innerHTML=n?`<span>↻ ${n} comic${n>1?'s':''} need${n>1?'':'s'} to be reconnected. Tap Select again to rescan your Comics folder and carry on where you left off.</span><button class="p" id="rc">Select again</button>`:'';if(n)$('#rc').onclick=rescan}
+let hasRoot=false;
+function banner(){const n=lib.filter(m=>m.usb&&!m.kept&&!sess.has(m.id)).length,r=$('#rs');r.hidden=!(hasRoot||n>0);r.classList.toggle('p',n>0);$('#rsn').textContent=n?'tap to reconnect ('+n+')':'check for changes';$('#bu small').textContent=hasRoot?'change Comics folder':'choose your Comics folder'}
 function render(){banner();
  const q=$('#q').value.toLowerCase().trim(),root={n:'',p:'',f:new Map(),c:[],t:0,r:0};
  for(const m of lib){const rr=stt(m).r?1:0;let nd=root;nd.t++;nd.r+=rr;
@@ -204,10 +205,15 @@ $('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset
  if(e.target.classList.contains('more')){lim+=200;render();return}const c=e.target.closest('.card');if(c){if(c.dataset.f){if(sel)toggleSelF(c.dataset.f);else{cwd=c.dataset.f;lim=200;scrollTo(0,0);render()}}else if(sel)toggleSel(c.dataset.id);else openComic(c.dataset.id)}};
 $('#q').oninput=()=>{lim=200;render()};$('#fb').onclick=goUp;
 async function getRoot(){try{return await idb('b','readonly',s=>s.get('__root__'))}catch(e){return null}}
-async function refreshRoot(){const r=await getRoot();$('#rs').hidden=!(r&&r.handle);}
+async function refreshRoot(){const r=await getRoot();hasRoot=!!(r&&r.handle);banner();}
 async function saveRoot(d){try{await idb('b','readwrite',s=>s.put({id:'__root__',handle:d}));refreshRoot()}catch(e){}}
+let wl=null;
+async function keepAwake(on){try{if(on){if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
+const awake=()=>keepAwake(!!(scanBusy||cvBusy));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;awake();
+ if(!cvBusy&&lib.some(m=>m.usb&&!m.cover&&!m.bad&&(m.kept||sess.has(m.id))))makeCovers()});
 let scanBusy=0;
-async function scanRoot(h,auto){if(scanBusy)return toast('Already scanning…',1500);scanBusy=1;
+async function scanRoot(h,auto){if(scanBusy)return toast('Already scanning…',1500);scanBusy=1;awake();
  try{const out=[];let last=0;toast('Scanning '+h.name+'…');
   await walk(h,h.name+'/',out,n=>{if(Date.now()-last>250){last=Date.now();toast('Scanning '+h.name+'… '+n+' files found')}});
   const comics=scanUSB(out);if(!comics.length)return toast('No comics found in '+h.name+'. Library left unchanged.',4000);
@@ -216,7 +222,7 @@ async function scanRoot(h,auto){if(scanBusy)return toast('Already scanning…',1
   if(gone.length){await delMany(gone,true);render()}
   const bits=[];if(r.added)bits.push('+'+r.added+' new');if(gone.length)bits.push('−'+gone.length+' removed');if(r.moved)bits.push(r.moved+' moved');
   if(bits.length)toast('Scan done: '+bits.join(', '),5000);else if(!auto)toast('Scan done: no changes',2500);else $('#toast').hidden=true}
- catch(e){toast('Scan failed: '+e.message,5000)}finally{scanBusy=0}}
+ catch(e){toast('Scan failed: '+e.message,5000)}finally{scanBusy=0;awake()}}
 async function rescan(){const r=await getRoot();if(!r||!r.handle)return pickMain();
  try{let p=await r.handle.queryPermission({mode:'read'});if(p!=='granted')p=await r.handle.requestPermission({mode:'read'});
   if(p!=='granted')return toast('Allow access to your comics folder to continue',4000);await scanRoot(r.handle)}
