@@ -90,6 +90,7 @@ const db=new Promise((ok,no)=>{const r=indexedDB.open('comics',1);r.onupgradenee
 const idb=async(st,mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})};
 let toastT;const toast=(m,ms=0)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.hidden=true,ms)};
 // document openers: {n, get(i,width)->Blob}
+const mimeOf=n=>/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.gif$/i.test(n)?'image/gif':'image/jpeg';
 let rarLib=null;
 async function loadRar(){if(rarLib)return rarLib;const base='https://cdn.jsdelivr.net/npm/node-unrar-js@2';let mod,err;
  for(const u of [base+'/+esm',base+'/esm/index.esm.js']){try{mod=await import(u);if(mod&&(mod.createExtractorFromData||(mod.default&&mod.default.createExtractorFromData))){mod=mod.createExtractorFromData?mod:mod.default;break}mod=null}catch(e){err=e}}
@@ -101,7 +102,7 @@ async function openRar(buf){const{mod,wasm}=await loadRar();
  const ex=await mod.createExtractorFromData({wasmBinary:wasm,data:new Uint8Array(buf)});
  const names=[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory&&IMG.test(h.name)&&!/__MACOSX|\/\./.test(h.name)).map(h=>h.name).sort(nat);
  if(!names.length)throw Error('no images found');
- return{n:names.length,get:async i=>{const f=[...ex.extract({files:[names[i]]}).files][0];if(!f||!f.extraction)throw Error('could not extract page');return new Blob([f.extraction.data])}}}
+ return{n:names.length,get:async i=>{const r=ex.extract({files:[names[i]]}),f=[...(r.files||r)][0],e=f&&f.extraction,d=e instanceof Uint8Array?e:(e&&e.data instanceof Uint8Array?e.data:(f&&f.data instanceof Uint8Array?f.data:null));if(!d||!d.length)throw Error('RAR page came back empty');return new Blob([d.slice()],{type:mimeOf(names[i])})}}}
 async function openDoc(type,blobs){
  if(type==='img')return{n:blobs.length,get:async i=>blobs[i]};
  const b=blobs[0];
@@ -119,7 +120,7 @@ async function openDoc(type,blobs){
  const buf=await b.arrayBuffer();await lib_('zip','JSZip');const z=await JSZip.loadAsync(buf);
  const names=Object.keys(z.files).filter(n=>!z.files[n].dir&&IMG.test(n)&&!/__MACOSX|\/\./.test(n)).sort(nat);
  if(!names.length)throw Error('no images found');
- return{n:names.length,get:async i=>z.file(names[i]).async('blob')};
+ return{n:names.length,get:async i=>new Blob([await z.file(names[i]).async('uint8array')],{type:mimeOf(names[i])})};
 }
 async function thumb(blob){let bm;try{bm=await createImageBitmap(blob,{resizeWidth:280,resizeQuality:'medium'})}catch(e){bm=await createImageBitmap(blob)}const w=280,h=Math.round(bm.height*w/bm.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.8))}
 // import
@@ -149,7 +150,8 @@ let lib=[];const covers=new Map();
 const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&(p>0||!!ls['ts:'+m.id]),pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
 const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
  return`<div class="card${m.usb&&!linked(m)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!linked(m)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
-const linked=m=>m.kept||sess.has(m.id)||(hasRoot&&!!(m.path||m.paths)),coverable=m=>m.usb&&!m.cover&&!m.bad&&linked(m);
+const COVER_V=22;
+const linked=m=>m.kept||sess.has(m.id)||(hasRoot&&!!(m.path||m.paths)),coverable=m=>m.usb&&!m.cover&&m.bad!==COVER_V&&linked(m);
 const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
 let cwd='',lim=1e9,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
@@ -195,7 +197,7 @@ async function quickZip(b){
   let buf=await b.slice(x.off,Math.min(b.size,x.off+30+512+x.csz)).arrayBuffer(),lh=new DataView(buf),st=30+lh.getUint16(26,true)+lh.getUint16(28,true);
   if(st+x.csz>buf.byteLength){buf=await b.slice(x.off,x.off+st+x.csz).arrayBuffer()}
   const raw=new Blob([buf.slice(st,st+x.csz)]);
-  if(x.meth===0)return raw;if(x.meth===8)return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();throw Error('method')}}}
+  const ty=mimeOf(x.name);if(x.meth===0)return raw.slice(0,raw.size,ty);if(x.meth===8){const bl=await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();return bl.slice(0,bl.size,ty)}throw Error('zip method '+x.meth)}}}
 async function coverDoc(type,blobs){return openDoc(type,blobs)}
 function paintCover(m){if(!m.cover)return;if(!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));document.querySelectorAll('.card[data-id]').forEach(c=>{if(c.dataset.id!==m.id)return;const ph=c.querySelector('.ph');if(ph){const im=new Image();im.alt='';im.src=covers.get(m.id);ph.replaceWith(im)}})}
 let cvBusy=0;
@@ -205,7 +207,7 @@ async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;const p
   const next=()=>{if(Date.now()-vt>500){vt=Date.now();vis=near()}const k=todo.findIndex(m=>vis.has(m.id));return todo.splice(k<0?0:k,1)[0]};
   const work=async()=>{while(todo.length){const m=next();
    try{const bl=m.kept?(await idb('b','readonly',s=>s.get(m.id))).blobs:(sess.get(m.id)||await filesFor(m,false)),d=await coverDoc(m.type,bl);m.cover=await thumb(await d.get(0,300));m.n=d.n;pend.push(m);try{paintCover(m)}catch(e){}if(pend.length>=10)await flush()}
-   catch(e){if(e.message==='perm'){todo.length=0;return}m.bad=1}
+   catch(e){if(e.message==='perm'){todo.length=0;return}m.bad=COVER_V;m.err=String(e&&e.message||e).slice(0,120);pend.push(m)}
    done++;progress('Creating covers '+done.toLocaleString()+' / '+total.toLocaleString(),done/total)}};
   await Promise.all(Array.from({length:10},()=>work()))}
  finally{try{await flush()}catch(e){}cvBusy=0;awake();progress(null);if(done){render();toast('Covers ready',1500)}}}
@@ -233,10 +235,10 @@ function render(){banner();
   h+=sec('READ COMICS',done.length,done.length?grid(done):hint('No finished comics yet. Press and hold a comic to mark it as read.'))}
  if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several.</p>`;
  $('#main').innerHTML=h}
-function goUp(){const par=cwd.split(SEP).slice(0,-1).join(SEP);cwd=par.length<=homeP.length?'':par;lim=1e9;scrollTo(0,0);render()}
+function goUp(){if(history.state&&history.state.f){history.back();return}const par=cwd.split(SEP).slice(0,-1).join(SEP);cwd=par.length<=homeP.length?'':par;lim=1e9;scrollTo(0,0);render()}
 $('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset.x;
  if(x){if(confirm('Remove this comic from the library?')){sess.delete(x);await idb('m','readwrite',s=>s.delete(x));await idb('b','readwrite',s=>s.delete(x));delete ls['pg:'+x];lib=lib.filter(m=>m.id!==x);render()}return}
- if(e.target.classList.contains('more')){lim+=200;render();return}const c=e.target.closest('.card');if(c){if(c.dataset.f){if(sel)toggleSelF(c.dataset.f);else{cwd=c.dataset.f;lim=1e9;scrollTo(0,0);render()}}else if(sel)toggleSel(c.dataset.id);else openComic(c.dataset.id)}};
+ if(e.target.classList.contains('more')){lim+=200;render();return}const c=e.target.closest('.card');if(c){if(c.dataset.f){if(sel)toggleSelF(c.dataset.f);else{cwd=c.dataset.f;history.pushState({f:cwd},'');lim=1e9;scrollTo(0,0);render()}}else if(sel)toggleSel(c.dataset.id);else openComic(c.dataset.id)}};
 $('#q').oninput=()=>{lim=1e9;render()};$('#fb').onclick=goUp;
 async function getRoot(){try{return await idb('b','readonly',s=>s.get('__root__'))}catch(e){return null}}
 async function refreshRoot(){const r=await getRoot();const was=hasRoot;hasRoot=!!(r&&r.handle);banner();if(was!==hasRoot)render();}
@@ -315,14 +317,15 @@ async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!m.kept&&!
 async function load(i){if(!urls.has(i))urls.set(i,doc.get(i).then(b=>URL.createObjectURL(b)));return urls.get(i)}
 const lft=i=>spread&&i>0?(i%2?i:i-1):i;
 async function show(i){if(!doc)return;i=lft(Math.max(0,Math.min(doc.n-1,i)));const t=++tok,two=spread&&i>0&&i+1<doc.n;$('#ld').hidden=false;
- let u,u2;try{u=await load(i);if(two)u2=await load(i+1)}catch(e){urls.delete(i);urls.delete(i+1);$('#ld').textContent='Cannot read this page. Select the comic again.';return}if(t!==tok)return;$('#ld').textContent='Loading…';
+ let u,u2;try{u=await load(i);if(two)u2=await load(i+1)}catch(e){urls.delete(i);urls.delete(i+1);$('#ld').textContent='Cannot read this page ('+(e&&e.message||'error')+')';return}if(t!==tok)return;$('#ld').textContent='Loading…';
  pi=i;pg.src=u;pg2.hidden=!two;if(two)pg2.src=u2;pw.classList.toggle('sp',two);S=1;X=Y=0;apply();$('#ld').hidden=true;
  const last=two?i+1:i;$('#sl').value=i+1;$('#pn').textContent=(i+1)+(two?'–'+(i+2):'')+' / '+doc.n;ls['pg:'+cur.id]=i;ls['ts:'+cur.id]=Date.now();if(doc.n>1&&last===doc.n-1)ls['rd:'+cur.id]='1';
  for(const[k,v]of urls)if(k<i-3||k>i+4){urls.delete(k);v.then(URL.revokeObjectURL)}
  [i+(spread?2:1),i+(spread?3:2),i-1,i-2].forEach(k=>{if(k>=0&&k<doc.n&&!urls.has(k))load(k).catch(()=>urls.delete(k))})}
 const nxt=()=>show(spread?(pi===0?1:pi+2):pi+1),prv=()=>show(spread?(pi<=1?0:pi-2):pi-1);
 function closeRd(fromPop){if(rd.hidden)return;rd.hidden=true;doc=null;cur=null;tok++;pg.removeAttribute('src');urls.clear();if(document.fullscreenElement)document.exitFullscreen();if(!fromPop&&history.state?.r)history.back();render()}
-addEventListener('popstate',()=>closeRd(true));
+function navPop(e){if(!rd.hidden){closeRd(true);return}const f=(e.state&&e.state.f)||'';if(f!==cwd){cwd=f;lim=1e9;scrollTo(0,0);render()}}
+addEventListener('popstate',navPop);
 $('#back').onclick=()=>closeRd();
 $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():rd.requestFullscreen?.();
 $('#sl').oninput=e=>show(+e.target.value-1);
@@ -399,6 +402,7 @@ function askDelete(ids,label,folders){if(!ids.length)return;const n=ids.filter(c
   if(rm.length)await delMany(rm);sel=selF=null;selUI();render();toast(msg,6000)})}
 $('#sd').onclick=()=>{const ids=new Set(sel);selF.forEach(p=>lib.forEach(m=>{if(inF(m,p))ids.add(m.id)}));askDelete([...ids],ids.size+' comic'+(ids.size>1?'s':'')+(selF.size?' (including '+selF.size+' folder'+(selF.size>1?'s':'')+')':''),[...selF])};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden)hidePop();else if(sel&&rd.hidden){sel=selF=null;selUI()}});
+pg.onerror=pg2.onerror=()=>toast('This page could not be displayed (unsupported image type?)',4000);
 const spLabel=()=>{$('#sp').textContent=spread?'📖 2 pages':'📄 1 page';$('#sp').classList.toggle('on',spread)};spLabel();$('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';spLabel();if(doc)show(pi)};
 function guessFolder(files){const n=[...files].map(f=>f.name.replace(/\.\w+$/,''));if(n.length<2)return'';let p=n[0];for(const x of n)while(p&&!x.startsWith(p))p=p.slice(0,-1);return p.replace(/[\s_\-.#(]*\d*$/,'').replace(/\b(vol(ume)?|issue|no|ch(apter)?)\.?\s*$/i,'').replace(/[\s_\-.#(]+$/,'').trim()}
 function chooseFolder(files,why){sheet(`<h3>Add ${files.length} comics</h3><p class="mu" style="font-size:13px;margin:0 0 10px">${esc(why)}</p><input id="fnm" class="fin" placeholder="Folder name (use / to nest, e.g. Marvel / Saga)" value="${esc(guessFolder(files))}"><label class="kp"><input type="checkbox" id="keepc"><span>Save a copy inside the app<small>Opens without re-selecting and works offline, but uses iPad storage. Leave off for big libraries.</small></span></label><div style="display:flex;gap:8px;margin-top:12px"><button data-a="f" style="flex:1">Add to this folder</button><button data-a="r" style="flex:1">No folder</button></div><button class="p" data-a="a" style="width:100%;margin-top:8px">✨ Auto-group by name</button><p class="mu" style="font-size:12px;margin:8px 0 0">Auto-group makes a folder for any name that appears on 2 or more comics (Saga 01 and Saga 02 go into "Saga"). Everything else stays as a one-shot at the top level.</p>`,e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const v=($('#fnm').value||'').split('/').map(t=>t.trim()).filter(Boolean).join(' / ');const keep=$('#keepc').checked;closeSheet();ingest(files,true,a==='a'?1:a==='f'?v:'',keep)})}
