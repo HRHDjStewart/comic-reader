@@ -29,11 +29,11 @@ h2{font-size:14px;color:var(--mu);margin:22px 0 10px;font-weight:600;letter-spac
 .bar.top{top:0;padding-top:calc(10px + env(safe-area-inset-top))}
 .bar.bot{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
 .hide .bar{opacity:0;pointer-events:none}
-#ttl{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ttl{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #sl{flex:1;accent-color:var(--ac)}
 #ld,#toast{position:fixed;left:50%;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:20px;z-index:20;font-size:13px;max-width:90%}
 #ld{top:50%}#toast{bottom:calc(86px + env(safe-area-inset-bottom))}
-.off .cv{opacity:.4}.bd{position:absolute;top:5px;left:5px;background:#000b;border-radius:6px;padding:1px 6px;font-size:11px}.mu{color:var(--mu)}
+.off .cv{opacity:.4}.bd{position:absolute;top:5px;right:5px;background:#000b;border-radius:6px;padding:1px 6px;font-size:11px}.mu{color:var(--mu)}
 #bn{margin:4px 14px;padding:10px 14px;border-radius:10px;background:#2a2550;display:flex;gap:10px;align-items:center;justify-content:space-between}
 #sheet{position:fixed;inset:0;z-index:25;background:#0009;display:flex;align-items:flex-end;justify-content:center}
 .sh{background:var(--card);width:min(480px,100%);max-height:80%;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.sh h3{margin:0 0 6px}
@@ -50,7 +50,7 @@ header button b{display:block;font-weight:600}header button small{display:block;
 #pop button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:14px 16px;font-size:15px}#pop button+button{border-top:1px solid #343949}
 #selbar{position:fixed;top:0;left:0;right:0;z-index:9;display:flex;gap:10px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:#262a36}#selbar span{flex:1;font-weight:600}
 .dg{background:#c0392b!important;border-color:#c0392b!important;color:#fff}
-.ck{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:14px;color:transparent;background:#0008;border:2px solid #fff}
+.ck{position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:14px;color:transparent;background:#0008;border:2px solid #fff}
 .selm .ck{display:flex}.card.sel .ck{background:var(--ac);color:#fff}.card.sel .cv{outline:3px solid var(--ac);outline-offset:-3px}.empt{margin:4px 0 14px;font-size:13px;color:var(--mu)}
 #pw{width:100%;height:100%;display:flex;align-items:center;justify-content:center;will-change:transform}
 #pg2{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}#pw.sp #pg,#pw.sp #pg2{max-width:50%}
@@ -62,14 +62,20 @@ header button b{display:block;font-weight:600}header button small{display:block;
 #pb.ind #pbi{width:40%;animation:ind 1s linear infinite}@keyframes ind{from{margin-left:-40%}to{margin-left:100%}}
 .dense .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 html,body{touch-action:pan-x pan-y;overflow-x:hidden}.card b,.sb{overflow-wrap:anywhere}.cv{container-type:inline-size}.grid>.card{content-visibility:auto;contain-intrinsic-size:auto 190px}
+header button{padding:7px 11px}h1{font-size:18px}#dn,#lv{padding:7px 12px}#dn.on,#lv.on{background:var(--ac);border-color:var(--ac)}
+.bar button{flex:none;white-space:nowrap;padding:7px 12px}#selbar button{padding:7px 10px;font-size:13px;flex:none}#selbar span{min-width:0;font-size:14px}
+.list .grid{display:flex;flex-direction:column;gap:8px}
+.list .grid>.card{display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:12px;align-items:center;background:var(--card);border-radius:10px;padding:6px 8px;contain-intrinsic-size:auto 62px}
+.list .card .cv{grid-row:1/4;grid-column:1;width:48px;box-shadow:none}.list .card b{grid-column:2;margin:0;display:block;-webkit-line-clamp:unset;overflow:visible;font-size:14px}
+.list .card .pr{grid-column:2;margin-top:4px}.list .card .sb{grid-column:2;margin-top:2px}.list .rb{display:none}.list .ck{top:50%;left:auto;right:10px;transform:translateY(-50%)}.list .bd{top:6px;right:8px}.list .fo{font-size:22px}
 </style></head><body>
-<div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="rs" hidden><b>↻ Scan</b><small id="rsn">check for changes</small></button><button id="bu" class="p"><b>📂 Browse</b><small>choose your Comics folder</small></button><input id="q" type="search" placeholder="Search comics…"><button id="dn" style="order:3">▦ 5 across</button></header>
+<div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="rs" hidden>↻ Scan</button><button id="bu" class="p">📂 Browse</button><input id="q" type="search" placeholder="Search comics…"><button id="dn" style="order:3" title="5 across">▦</button><button id="lv" style="order:3" title="List view">☰</button></header>
 <main id="main"></main></div>
 <div id="rd" hidden class="hide"><div id="stage"><div id="pw"><img id="pg" alt=""><img id="pg2" alt="" hidden></div></div>
-<div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="sp" title="Two-page spread">▯▯</button><button id="bk" title="Bookmark">☆</button><button id="bl" title="Bookmarks">🔖</button><button id="zo">−</button><button id="zi">+</button><button id="fs">⛶</button></div>
+<div class="bar top"><button id="back">←</button><span id="ttl"></span><button id="sp"></button><button id="fs">⛶</button></div>
 <div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
 
-<input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="pb" hidden><div id="pbt"></div><div class="pbar"><i id="pbi"></i></div></div><div id="popbg" hidden></div><div id="pop" hidden></div><div id="selbar" hidden><button id="sc">✕</button><span id="sn">0 selected</span><button id="sa">Select all</button><button id="sd" class="dg">🗑 Delete</button></div><div id="toast" hidden></div>
+<input type="file" id="fuf" webkitdirectory multiple hidden><div id="sheet" hidden><div class="sh"></div></div><div id="pb" hidden><div id="pbt"></div><div class="pbar"><i id="pbi"></i></div></div><div id="popbg" hidden></div><div id="pop" hidden></div><div id="selbar" hidden><button id="sc">✕</button><span id="sn">0 selected</span><button id="sa">All</button><button id="sd" class="dg">🗑 Delete from device</button></div><div id="toast" hidden></div>
 <script>
 const $=s=>document.querySelector(s),ls=localStorage,IMG=/\.(jpe?g|png|webp|gif)$/i;
 const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
@@ -84,18 +90,33 @@ const db=new Promise((ok,no)=>{const r=indexedDB.open('comics',1);r.onupgradenee
 const idb=async(st,mode,fn)=>{const d=await db;return new Promise((ok,no)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})};
 let toastT;const toast=(m,ms=0)=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>t.hidden=true,ms)};
 // document openers: {n, get(i,width)->Blob}
+let rarLib=null;
+async function loadRar(){if(rarLib)return rarLib;const base='https://cdn.jsdelivr.net/npm/node-unrar-js@2';let mod,err;
+ for(const u of [base+'/+esm',base+'/esm/index.esm.js']){try{mod=await import(u);if(mod&&(mod.createExtractorFromData||(mod.default&&mod.default.createExtractorFromData))){mod=mod.createExtractorFromData?mod:mod.default;break}mod=null}catch(e){err=e}}
+ if(!mod)throw Error('RAR support could not load ('+((err&&err.message)||'unknown')+'). It needs internet the first time.');
+ let wasm;for(const u of [base+'/esm/js/unrar.wasm',base+'/dist/js/unrar.wasm']){try{const r=await fetch(u);if(r.ok){wasm=await r.arrayBuffer();break}}catch(e){}}
+ if(!wasm)throw Error('RAR engine file could not load. It needs internet the first time.');
+ return rarLib={mod,wasm}}
+async function openRar(buf){const{mod,wasm}=await loadRar();
+ const ex=await mod.createExtractorFromData({wasmBinary:wasm,data:new Uint8Array(buf)});
+ const names=[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory&&IMG.test(h.name)&&!/__MACOSX|\/\./.test(h.name)).map(h=>h.name).sort(nat);
+ if(!names.length)throw Error('no images found');
+ return{n:names.length,get:async i=>{const f=[...ex.extract({files:[names[i]]}).files][0];if(!f||!f.extraction)throw Error('could not extract page');return new Blob([f.extraction.data])}}}
 async function openDoc(type,blobs){
  if(type==='img')return{n:blobs.length,get:async i=>blobs[i]};
  const b=blobs[0];
  if(type==='pdf'){await lib_('pdf','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc=CDN.wk;
-  const pdf=await pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise;
+  let pdf;try{const tr=new pdfjsLib.PDFDataRangeTransport(b.size,new Uint8Array(await b.slice(0,65536).arrayBuffer()));tr.requestDataRange=(st,en)=>{b.slice(st,en).arrayBuffer().then(x=>tr.onDataRange(st,new Uint8Array(x)))};
+  pdf=await Promise.race([pdfjsLib.getDocument({range:tr,length:b.size,disableAutoFetch:true,disableStream:true}).promise,new Promise((_,no)=>setTimeout(()=>no(Error('slow')),8000))])}
+ catch(e){pdf=await pdfjsLib.getDocument({data:await b.arrayBuffer()}).promise}
   return{n:pdf.numPages,get:async(i,w)=>{const p=await pdf.getPage(i+1),v=p.getViewport({scale:1});
    const s=Math.min(3.5,(w||Math.min(2000,innerWidth*devicePixelRatio*1.6))/v.width),vp=p.getViewport({scale:s});
    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
    await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return new Promise(r=>c.toBlob(r,'image/jpeg',.9))}}}
- const buf=await b.arrayBuffer(),h=new Uint8Array(buf,0,4);
- if(h[0]===0x52&&h[1]===0x61)throw Error('true RAR archive: re-save as CBZ (many CBRs are plain ZIPs and work fine)');
- await lib_('zip','JSZip');const z=await JSZip.loadAsync(buf);
+ const h=new Uint8Array(await b.slice(0,4).arrayBuffer());
+ if(h[0]===0x52&&h[1]===0x61)return openRar(await b.arrayBuffer());
+ try{return await quickZip(b)}catch(e){}
+ const buf=await b.arrayBuffer();await lib_('zip','JSZip');const z=await JSZip.loadAsync(buf);
  const names=Object.keys(z.files).filter(n=>!z.files[n].dir&&IMG.test(n)&&!/__MACOSX|\/\./.test(n)).sort(nat);
  if(!names.length)throw Error('no images found');
  return{n:names.length,get:async i=>z.file(names[i]).async('blob')};
@@ -126,8 +147,8 @@ async function ingest(files,usb,fo,keep){if(usb){const c=scanUSB(files,fo);if(!c
 // library
 let lib=[];const covers=new Map();
 const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&(p>0||!!ls['ts:'+m.id]),pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
-const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),b=bms(m.id).length,sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
- return`<div class="card${m.usb&&!linked(m)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}${b?`<span class="bm">🔖 ${b}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!linked(m)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
+const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
+ return`<div class="card${m.usb&&!linked(m)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!linked(m)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
 const linked=m=>m.kept||sess.has(m.id)||(hasRoot&&!!(m.path||m.paths)),coverable=m=>m.usb&&!m.cover&&!m.bad&&linked(m);
 const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
 let cwd='',lim=1e9,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
@@ -175,7 +196,7 @@ async function quickZip(b){
   if(st+x.csz>buf.byteLength){buf=await b.slice(x.off,x.off+st+x.csz).arrayBuffer()}
   const raw=new Blob([buf.slice(st,st+x.csz)]);
   if(x.meth===0)return raw;if(x.meth===8)return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();throw Error('method')}}}
-async function coverDoc(type,blobs){if(type==='zip'){const h=new Uint8Array(await blobs[0].slice(0,4).arrayBuffer());if(h[0]===0x52&&h[1]===0x61)throw Error('RAR');try{return await quickZip(blobs[0])}catch(e){}}return openDoc(type,blobs)}
+async function coverDoc(type,blobs){return openDoc(type,blobs)}
 function paintCover(m){if(!m.cover)return;if(!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));document.querySelectorAll('.card[data-id]').forEach(c=>{if(c.dataset.id!==m.id)return;const ph=c.querySelector('.ph');if(ph){const im=new Image();im.alt='';im.src=covers.get(m.id);ph.replaceWith(im)}})}
 let cvBusy=0;
 async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;const pend=[],flush=async()=>{if(!pend.length)return;const b=pend.splice(0);await idb('m','readwrite',s=>{b.forEach(x=>s.put(x))})};
@@ -190,7 +211,7 @@ async function makeCovers(){if(cvBusy)return;cvBusy=1;awake();let done=0;const p
  finally{try{await flush()}catch(e){}cvBusy=0;awake();progress(null);if(done){render();toast('Covers ready',1500)}}}
 const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style="opacity:.55">${esc(a.join(' / '))} / </span>${l}`:l};
 let hasRoot=false;
-function banner(){const n=lib.filter(m=>m.usb&&!linked(m)).length,r=$('#rs');r.hidden=!(hasRoot||n>0);r.classList.toggle('p',n>0);$('#rsn').textContent=n?'scan once to update ('+n+')':'check for changes';$('#bu small').textContent=hasRoot?'change Comics folder':'choose your Comics folder'}
+function banner(){const n=lib.filter(m=>m.usb&&!linked(m)).length,r=$('#rs');r.hidden=!(hasRoot||n>0);r.classList.toggle('p',n>0);r.textContent=n?'↻ Scan ('+n+')':'↻ Scan';$('#bu').title=hasRoot?'Change Comics folder':'Choose your Comics folder'}
 function render(){banner();
  const q=$('#q').value.toLowerCase().trim(),root={n:'',p:'',f:new Map(),c:[],t:0,r:0};
  for(const m of lib){const rr=stt(m).r?1:0;let nd=root;nd.t++;nd.r+=rr;
@@ -207,7 +228,7 @@ function render(){banner();
  else{
   const scope=cwd?all(node):lib,now=scope.filter(m=>stt(m).on).sort((a,b)=>(+ls['ts:'+b.id]||0)-(+ls['ts:'+a.id]||0)),done=scope.filter(isR).sort(byName);
   const L=[...[...node.f.values()].sort((a,b)=>nat(a.n,b.n)).map(n=>({n})),...node.c.filter(m=>!isR(m)&&!stt(m).on).sort(byName)];viewIds=node.c.map(m=>m.id);viewF=[...node.f.values()].map(n=>n.p);
-  h+=sec('READING NOW',now.length,now.length?`<div class="strip">${now.map(cardH).join('')}</div>`:hint('Nothing in progress. Open a comic and it will show up here.'));
+  h+=sec('READING NOW',now.length,now.length?`<div class="grid">${now.map(cardH).join('')}</div>`:hint('Nothing in progress. Open a comic and it will show up here.'));
   h+=sec('UNREAD COMICS',L.length,L.length?grid(L):hint(lib.length?'No unread comics here.':'Your library is empty. Tap <b>Browse</b> and choose your Comics folder. The app scans it and every subfolder. (PDF, CBZ, CBR if ZIP-based, ZIP, JPG, PNG, WebP, GIF)'));
   h+=sec('READ COMICS',done.length,done.length?grid(done):hint('No finished comics yet. Press and hold a comic to mark it as read.'))}
  if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several.</p>`;
@@ -275,8 +296,9 @@ const pickMain=async()=>{const r=await getRoot();
   sheet('<h3>Pick your Comics folder</h3><p class="mu" style="font-size:14px">Android does not let Chrome open the Downloads folder itself, or the top of your phone storage. Pick the Comics folder you made inside Downloads (for example Download/Comics), or a folder such as Documents/Comics.</p><div style="display:flex;gap:8px;margin-top:12px"><button class="p" data-a="go" style="flex:1">Pick a folder</button><button data-a="x" style="flex:1">Cancel</button></div>',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;closeSheet();if(a==='go')pickDir()})}
  else pickDir()};
 $('#bu').onclick=pickMain;
-let dense=ls.dense==='1';const applyDense=()=>{$('#lib').classList.toggle('dense',dense);$('#dn').textContent=dense?'▢ 2 across':'▦ 5 across'};
-$('#dn').onclick=()=>{dense=!dense;ls.dense=dense?'1':'0';applyDense()};applyDense();
+let dense=ls.dense==='1',listv=ls.listv==='1';const applyView=()=>{$('#lib').classList.toggle('dense',dense&&!listv);$('#lib').classList.toggle('list',listv);$('#dn').classList.toggle('on',dense&&!listv);$('#lv').classList.toggle('on',listv)};
+$('#dn').onclick=()=>{if(listv)listv=false;else dense=!dense;ls.dense=dense?'1':'0';ls.listv=listv?'1':'0';applyView()};
+$('#lv').onclick=()=>{listv=!listv;ls.listv=listv?'1':'0';applyView()};applyView();
 $('#fuf').onchange=e=>{const f=[...e.target.files];if(!f.length)return;if(!f.some(x=>x.webkitRelativePath)){chooseFolder(f,'This browser opened the normal file picker instead of a folder picker, so the app only received these files and not their folder. Give them a folder name to keep them together.');return}ingest(f,true)};
 // reader
 let spread=ls.spread==='1',cur,doc,pi=0,urls=new Map(),S=1,X=0,Y=0,tok=0;const pg=$('#pg'),pg2=$('#pg2'),pw=$('#pw'),stage=$('#stage'),rd=$('#rd');
@@ -295,13 +317,13 @@ const lft=i=>spread&&i>0?(i%2?i:i-1):i;
 async function show(i){if(!doc)return;i=lft(Math.max(0,Math.min(doc.n-1,i)));const t=++tok,two=spread&&i>0&&i+1<doc.n;$('#ld').hidden=false;
  let u,u2;try{u=await load(i);if(two)u2=await load(i+1)}catch(e){urls.delete(i);urls.delete(i+1);$('#ld').textContent='Cannot read this page. Select the comic again.';return}if(t!==tok)return;$('#ld').textContent='Loading…';
  pi=i;pg.src=u;pg2.hidden=!two;if(two)pg2.src=u2;pw.classList.toggle('sp',two);S=1;X=Y=0;apply();$('#ld').hidden=true;
- const last=two?i+1:i;$('#sl').value=i+1;$('#pn').textContent=(i+1)+(two?'–'+(i+2):'')+' / '+doc.n;ls['pg:'+cur.id]=i;ls['ts:'+cur.id]=Date.now();if(doc.n>1&&last===doc.n-1)ls['rd:'+cur.id]='1';updBk();
+ const last=two?i+1:i;$('#sl').value=i+1;$('#pn').textContent=(i+1)+(two?'–'+(i+2):'')+' / '+doc.n;ls['pg:'+cur.id]=i;ls['ts:'+cur.id]=Date.now();if(doc.n>1&&last===doc.n-1)ls['rd:'+cur.id]='1';
  for(const[k,v]of urls)if(k<i-3||k>i+4){urls.delete(k);v.then(URL.revokeObjectURL)}
  [i+(spread?2:1),i+(spread?3:2),i-1,i-2].forEach(k=>{if(k>=0&&k<doc.n&&!urls.has(k))load(k).catch(()=>urls.delete(k))})}
 const nxt=()=>show(spread?(pi===0?1:pi+2):pi+1),prv=()=>show(spread?(pi<=1?0:pi-2):pi-1);
 function closeRd(fromPop){if(rd.hidden)return;rd.hidden=true;doc=null;cur=null;tok++;pg.removeAttribute('src');urls.clear();if(document.fullscreenElement)document.exitFullscreen();if(!fromPop&&history.state?.r)history.back();render()}
 addEventListener('popstate',()=>closeRd(true));
-$('#back').onclick=()=>closeRd();$('#zi').onclick=()=>zoom(S*1.4);$('#zo').onclick=()=>zoom(S/1.4);
+$('#back').onclick=()=>closeRd();
 $('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():rd.requestFullscreen?.();
 $('#sl').oninput=e=>show(+e.target.value-1);
 addEventListener('keydown',e=>{if(rd.hidden)return;const k=e.key;
@@ -339,11 +361,12 @@ function showPop(card,items,fn){pop.innerHTML=items.map(([a,t,c])=>`<button data
  pop.style.top=Math.max(8,Math.min(innerHeight-hh-8,cr.top+cr.height/2-hh/2))+'px';
  pop.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;hidePop();fn(a)}}
 function cardMenu(c){const id=c.dataset.id,p=c.dataset.f;
- if(id){const m=lib.find(x=>x.id===id);if(!m)return;const r=ls['rd:'+id]==='1';
-  showPop(c,[['read',r?'↺ Mark as unread':'✓ Mark as read'],['del','🗑 Delete','dgt'],['sel','☑ Select']],a=>{if(a==='read')toggleRead(id);else if(a==='del')askDelete([id],'"'+m.name+'"');else startSel(id)})}
- else if(p){const ms=lib.filter(m=>inF(m,p)),allR=ms.length&&ms.every(m=>ls['rd:'+m.id]==='1');
-  showPop(c,[['read',allR?'↺ Mark all as unread':'✓ Mark all as read'],['del','🗑 Delete folder','dgt'],['sel','☑ Select']],a=>{if(a==='read')setRead(ms,!allR);else if(a==='del')askDelete(ms.map(m=>m.id),'the folder "'+p.split(SEP).pop()+'" ('+ms.length+' comics)',[p]);else startSel(null,p)})}}
-function setRead(ms,on){ms.forEach(m=>{if(on)ls['rd:'+m.id]='1';else{localStorage.removeItem('rd:'+m.id);localStorage.removeItem('ts:'+m.id);ls['pg:'+m.id]=0}});toast((on?'Marked as read: ':'Marked unread: ')+ms.length+' comics',2000);render()}
+ if(id){const m=lib.find(x=>x.id===id);if(!m)return;const r=ls['rd:'+id]==='1';startSel(id);
+  const items=[['restart','↺ Restart comic']];if(!r)items.push(['read','✓ Mark as read']);items.push(['del','🗑 Delete from device','dgt']);
+  showPop(c,items,a=>{if(a==='del')askDelete([id],'"'+m.name+'"');else{sel=selF=null;selUI();setRead([m],a==='read')}})}
+ else if(p){const ms=lib.filter(m=>inF(m,p)),allR=ms.length&&ms.every(m=>ls['rd:'+m.id]==='1');startSel(null,p);
+  showPop(c,[allR?['restart','↺ Restart all comics']:['read','✓ Mark all as read'],['del','🗑 Delete from device','dgt']],a=>{if(a==='del')askDelete(ms.map(m=>m.id),'the folder "'+p.split(SEP).pop()+'" ('+ms.length+' comics)',[p]);else{sel=selF=null;selUI();setRead(ms,a==='read')}})}}
+function setRead(ms,on){ms.forEach(m=>{if(on)ls['rd:'+m.id]='1';else{localStorage.removeItem('rd:'+m.id);localStorage.removeItem('ts:'+m.id);ls['pg:'+m.id]=0}});toast((on?'Marked as read: ':'Restarted: ')+ms.length+' comic'+(ms.length>1?'s':''),2000);render()}
 popbg.onclick=()=>{if(Date.now()-popAt>350)hidePop()};popbg.oncontextmenu=e=>{e.preventDefault();hidePop()};
 addEventListener('scroll',hidePop,{passive:true});
 // multi-select + delete (comics and whole folders)
@@ -376,7 +399,7 @@ function askDelete(ids,label,folders){if(!ids.length)return;const n=ids.filter(c
   if(rm.length)await delMany(rm);sel=selF=null;selUI();render();toast(msg,6000)})}
 $('#sd').onclick=()=>{const ids=new Set(sel);selF.forEach(p=>lib.forEach(m=>{if(inF(m,p))ids.add(m.id)}));askDelete([...ids],ids.size+' comic'+(ids.size>1?'s':'')+(selF.size?' (including '+selF.size+' folder'+(selF.size>1?'s':'')+')':''),[...selF])};
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden)hidePop();else if(sel&&rd.hidden){sel=selF=null;selUI()}});
-$('#sp').classList.toggle('on',spread);$('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';$('#sp').classList.toggle('on',spread);if(doc)show(pi)};
+const spLabel=()=>{$('#sp').textContent=spread?'📖 2 pages':'📄 1 page';$('#sp').classList.toggle('on',spread)};spLabel();$('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';spLabel();if(doc)show(pi)};
 function guessFolder(files){const n=[...files].map(f=>f.name.replace(/\.\w+$/,''));if(n.length<2)return'';let p=n[0];for(const x of n)while(p&&!x.startsWith(p))p=p.slice(0,-1);return p.replace(/[\s_\-.#(]*\d*$/,'').replace(/\b(vol(ume)?|issue|no|ch(apter)?)\.?\s*$/i,'').replace(/[\s_\-.#(]+$/,'').trim()}
 function chooseFolder(files,why){sheet(`<h3>Add ${files.length} comics</h3><p class="mu" style="font-size:13px;margin:0 0 10px">${esc(why)}</p><input id="fnm" class="fin" placeholder="Folder name (use / to nest, e.g. Marvel / Saga)" value="${esc(guessFolder(files))}"><label class="kp"><input type="checkbox" id="keepc"><span>Save a copy inside the app<small>Opens without re-selecting and works offline, but uses iPad storage. Leave off for big libraries.</small></span></label><div style="display:flex;gap:8px;margin-top:12px"><button data-a="f" style="flex:1">Add to this folder</button><button data-a="r" style="flex:1">No folder</button></div><button class="p" data-a="a" style="width:100%;margin-top:8px">✨ Auto-group by name</button><p class="mu" style="font-size:12px;margin:8px 0 0">Auto-group makes a folder for any name that appears on 2 or more comics (Saga 01 and Saga 02 go into "Saga"). Everything else stays as a one-shot at the top level.</p>`,e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const v=($('#fnm').value||'').split('/').map(t=>t.trim()).filter(Boolean).join(' / ');const keep=$('#keepc').checked;closeSheet();ingest(files,true,a==='a'?1:a==='f'?v:'',keep)})}
 async function readEntry(en,path,out){if(en.isFile){await new Promise(r=>en.file(f=>{f._p=path+en.name;out.push(f);r()},r))}
@@ -392,9 +415,6 @@ addEventListener('drop',async e=>{e.preventDefault();const dt=e.dataTransfer;if(
 // bookmarks, settings, iPad niceties
 const sh=$('#sheet'),closeSheet=()=>sh.hidden=true;sh.onclick=e=>{if(e.target===sh)closeSheet()};
 const sheet=(h,fn)=>{sh.firstChild.innerHTML=h;sh.firstChild.onclick=fn||null;sh.hidden=false};
-const updBk=()=>$('#bk').textContent=bms(cur.id).includes(pi)?'★':'☆';
-$('#bk').onclick=()=>{let b=bms(cur.id);b=b.includes(pi)?b.filter(x=>x!==pi):[...b,pi].sort((x,y)=>x-y);ls['bm:'+cur.id]=JSON.stringify(b);updBk()};
-$('#bl').onclick=()=>{const b=bms(cur.id);sheet('<h3>Bookmarks</h3>'+(b.length?b.map(p=>`<div class="it" data-p="${p}"><span>Page ${p+1}</span><span>›</span></div>`).join(''):'<p class="mu">No bookmarks yet. Tap ☆ to add one.</p>'),e=>{const i=e.target.closest('[data-p]');if(i){closeSheet();show(+i.dataset.p)}})};
 if(!rd.requestFullscreen)$('#fs').hidden=true;
 document.addEventListener('gesturestart',e=>e.preventDefault());navigator.storage?.persist?.();
 // PWA
