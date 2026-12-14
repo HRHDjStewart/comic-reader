@@ -70,10 +70,14 @@ header button{padding:7px 11px}h1{font-size:18px}#dn,#lv{padding:7px 12px}#dn.on
 .list .card .pr{grid-column:2;margin-top:4px}.list .card .sb{grid-column:2;margin-top:2px}.list .rb{display:none}.list .ck{top:50%;left:auto;right:10px;transform:translateY(-50%)}.list .bd{top:6px;right:8px}.list .fo{font-size:22px}
 html{color-scheme:dark}html.rdopen,html.rdopen body{background:#000;overflow:hidden}#stage,#pg,#pg2{background:#000}
 .hide .bar{visibility:hidden}.bar{transition:opacity .25s,visibility .25s}.bar.top{flex-wrap:wrap}.opts{display:flex;gap:6px;flex-basis:100%}.bar .opts button{flex:1 1 0;min-width:0;font-size:13px;padding:8px 4px}
+#nb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform;pointer-events:none;background:#000}
+#nb img{max-width:100%;max-height:100%;object-fit:contain;background:#000}#nb.sp img{max-width:50%}
+.pr.seg{display:flex}.pr.seg i{height:100%;border-radius:0}.pr.seg .g{background:#1f9d55}.pr.seg .b{background:var(--ac)}
+.fb{position:absolute;top:6px;right:6px;background:#000a;border-radius:6px;padding:1px 7px;font-size:11px}.fb.on{background:var(--ac)}
 </style></head><body>
 <div id="lib"><header><button id="fb" hidden>←</button><h1 id="ht">📚 Comics</h1><button id="inst" hidden>Install</button><button id="rs" hidden>↻ Scan</button><button id="bu" class="p">📂 Browse</button><input id="q" type="search" placeholder="Search comics…"><button id="dn" style="order:3" title="5 across">▦</button><button id="lv" style="order:3" title="List view">☰</button></header>
 <main id="main"></main></div>
-<div id="rd" hidden class="hide"><div id="stage"><div id="pw"><img id="pg" alt=""><img id="pg2" alt="" hidden></div></div>
+<div id="rd" hidden class="hide"><div id="stage"><div id="nb" hidden><img id="nb1" alt=""><img id="nb2" alt="" hidden></div><div id="pw"><img id="pg" alt=""><img id="pg2" alt="" hidden></div></div>
 <div class="bar top"><button id="back">←</button><span id="ttl"></span><div class="opts"><button id="sp"></button><button id="rt"></button><button id="an"></button></div></div>
 <div class="bar bot"><input id="sl" type="range" min="1" value="1"><span id="pn"></span></div><div id="ld" hidden>Loading…</div></div>
 
@@ -159,7 +163,8 @@ const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectUR
  return`<div class="card${m.usb&&!linked(m)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!linked(m)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
 const COVER_V=23;
 const linked=m=>m.kept||sess.has(m.id)||(hasRoot&&!!(m.path||m.paths)),coverable=m=>m.usb&&!m.cover&&m.bad!==COVER_V&&linked(m);
-const folderH=n=>`<div class="card fold${selF&&selF.has(n.p)?' sel':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div><span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr"><i style="width:${n.t?Math.round(n.r/n.t*100):0}%"></i></div><small class="sb">${n.t} comic${n.t>1?'s':''}${n.r?' · '+n.r+' read':''}</small></div>`;
+const folderH=n=>{const t=n.t,r=n.r,ip=n.ip,done=t>0&&r===t,sub=done?'All '+t+' read':(r||ip)?r+' of '+t+' read'+(ip?' · '+ip+' reading':''):'Not started · '+t+' comic'+(t>1?'s':'');
+ return`<div class="card fold${selF&&selF.has(n.p)?' sel':''}${done?' done':''}" data-f="${esc(n.p)}"><div class="cv"><div class="ph fo">📁</div>${done?'<span class="rb">✓ Done</span>':`<span class="fb${r||ip?' on':''}">${r}/${t}</span>`}<span class="ck">✓</span></div><b>${esc(n.n)}</b><div class="pr seg"><i class="g" style="width:${t?r/t*100:0}%"></i><i class="b" style="width:${t?ip/t*100:0}%"></i></div><small class="sb">${sub}</small></div>`};
 let cwd='',lim=1e9,homeP='',sel=null,selF=null,viewIds=[],viewF=[];const SEP=' / ';
 // USB folder mode: comics are only referenced (File objects held in memory), never stored
 function scanUSB(files,fo){const auto=fo===1;if(auto)fo='';
@@ -222,9 +227,9 @@ const hd=k=>{const a=k.split(' / '),l=esc(a.pop());return a.length?`<span style=
 let hasRoot=false;
 function banner(){const n=lib.filter(m=>m.usb&&!linked(m)).length,r=$('#rs');r.hidden=!(hasRoot||n>0);r.classList.toggle('p',n>0);r.textContent=n?'↻ Scan ('+n+')':'↻ Scan';$('#bu').title=hasRoot?'Change Comics folder':'Choose your Comics folder'}
 function render(){banner();
- const q=$('#q').value.toLowerCase().trim(),root={n:'',p:'',f:new Map(),c:[],t:0,r:0};
- for(const m of lib){const rr=stt(m).r?1:0;let nd=root;nd.t++;nd.r+=rr;
-  if(m.folder){let p='';for(const seg of m.folder.split(SEP)){p=p?p+SEP+seg:seg;if(!nd.f.has(seg))nd.f.set(seg,{n:seg,p,f:new Map(),c:[],t:0,r:0});nd=nd.f.get(seg);nd.t++;nd.r+=rr}}
+ const q=$('#q').value.toLowerCase().trim(),root={n:'',p:'',f:new Map(),c:[],t:0,r:0,ip:0};
+ for(const m of lib){const sx=stt(m),rr=sx.r?1:0,pp=sx.on?1:0;let nd=root;nd.t++;nd.r+=rr;nd.ip+=pp;
+  if(m.folder){let p='';for(const seg of m.folder.split(SEP)){p=p?p+SEP+seg:seg;if(!nd.f.has(seg))nd.f.set(seg,{n:seg,p,f:new Map(),c:[],t:0,r:0,ip:0});nd=nd.f.get(seg);nd.t++;nd.r+=rr;nd.ip+=pp}}
   nd.c.push(m)}
  let home=root;while(!home.c.length&&home.f.size===1)home=[...home.f.values()][0];homeP=home.p;
  let node=home;if(cwd){node=root;for(const sg of cwd.split(SEP)){node=node.f.get(sg);if(!node){cwd='';node=home;break}}}
@@ -290,7 +295,7 @@ async function scanRoot(h,auto){if(scanBusy)return toast('Already scanning…',1
   const r=comics.length?await ingestUSB(comics,false,true):{added:0,moved:0};
   if(gone.length){await delMany(gone,true);render()}
   const bits=[];if(r.added)bits.push('+'+r.added+' new');if(gone.length)bits.push('−'+gone.length+' removed');if(r.moved)bits.push(r.moved+' moved');
-  if(bits.length)toast('Scan done: '+bits.join(', '),5000);else if(!auto)toast('Scan done: no changes',2500);
+  if(bits.length)toast('Scan done: '+bits.join(', '),5000);else if(!auto){const nc=lib.filter(m=>m.usb&&!m.cover&&m.bad===COVER_V).length;toast('Scan done: no changes'+(nc?' · '+nc+' comic'+(nc>1?'s have':' has')+' no cover (could not be read)':''),nc?5000:2500)}
   makeCovers()}
  catch(e){progress(null);toast('Scan failed: '+e.message,5000)}finally{scanBusy=0;awake()}}
 async function rescan(){const r=await getRoot();if(!r||!r.handle)return pickMain();
@@ -321,18 +326,20 @@ async function openComic(id){const m=lib.find(x=>x.id===id);if(m.usb&&!m.kept&&!
   $('#ttl').textContent=m.name;animOK=false;$('#sl').max=doc.n;urls.clear();history.pushState({r:1},'');
   const st0=ls['rd:'+id]==='1'?0:Math.min(+ls['pg:'+id]||0,doc.n-1);await show(st0);if(st0>0)toast('Resumed where you left off: page '+(pi+1),2500);rd.classList.remove('hide');setTimeout(()=>rd.classList.add('hide'),2500)}
  catch(e){const lost=m.usb&&/NotFound|NotReadable|Security/.test(e.name);if(lost){sess.delete(id);render()}toast(lost?'Cannot read the file. Select it again.':'Cannot open: '+e.message,5000);closeRd(true)}}
+const decoded=new Map();let ldT,skipAnim=false;
+function predecode(u){let d=decoded.get(u);if(!d){const im=new Image();im.src=u;d={im,p:im.decode().catch(()=>{})};decoded.set(u,d);if(decoded.size>10)decoded.delete(decoded.keys().next().value)}return d}
 async function load(i){if(!urls.has(i))urls.set(i,doc.get(i).then(b=>URL.createObjectURL(b)));return urls.get(i)}
 const lft=i=>spread&&i>0?(i%2?i:i-1):i;
-async function show(i){if(!doc)return;i=lft(Math.max(0,Math.min(doc.n-1,i)));const t=++tok,two=spread&&i>0&&i+1<doc.n;$('#ld').hidden=false;
- let u,u2;try{u=await load(i);if(two)u2=await load(i+1)}catch(e){urls.delete(i);urls.delete(i+1);$('#ld').textContent='Cannot read this page ('+(e&&e.message||'error')+')';return}if(t!==tok)return;$('#ld').textContent='Loading…';
+async function show(i){if(!doc)return;i=lft(Math.max(0,Math.min(doc.n-1,i)));const t=++tok,two=spread&&i>0&&i+1<doc.n;clearTimeout(ldT);ldT=setTimeout(()=>{if(t===tok){$('#ld').textContent='Loading…';$('#ld').hidden=false}},450);
+ let u,u2;try{u=await load(i);if(two)u2=await load(i+1)}catch(e){urls.delete(i);urls.delete(i+1);$('#ld').textContent='Cannot read this page ('+(e&&e.message||'error')+')';clearTimeout(ldT);$('#ld').hidden=false;return}if(t!==tok)return;
+ try{await Promise.all([predecode(u).p,two?predecode(u2).p:0])}catch(e){}if(t!==tok)return;
  const old=pi;pi=i;pg.src=u;pg2.hidden=!two;if(two)pg2.src=u2;pw.classList.toggle('sp',two);S=1;X=Y=0;
- try{await Promise.all([pg.decode(),two?pg2.decode():0])}catch(e){}if(t!==tok)return;
- if(anim&&animOK&&old!==i){const d=(i>old?1:-1)*(rtl?-1:1);pw.style.transition='none';pw.style.opacity='0';pw.style.transform='translate('+d*56+'px,0)';void pw.offsetWidth;pw.style.transition='transform .2s ease-out,opacity .2s ease-out';pw.style.opacity='1';apply();setTimeout(()=>{pw.style.transition='none'},240)}
+ if(anim&&animOK&&old!==i&&!skipAnim){const d=(i>old?1:-1)*(rtl?-1:1);pw.style.transition='none';pw.style.opacity='0';pw.style.transform='translate('+d*56+'px,0)';void pw.offsetWidth;pw.style.transition='transform .2s ease-out,opacity .2s ease-out';pw.style.opacity='1';apply();setTimeout(()=>{pw.style.transition='none'},240)}
  else{pw.style.transition='none';pw.style.opacity='1';apply()}
- animOK=true;$('#ld').hidden=true;
+ animOK=true;clearTimeout(ldT);$('#ld').hidden=true;
  const last=two?i+1:i;$('#sl').value=i+1;$('#pn').textContent=(i+1)+(two?'–'+(i+2):'')+' / '+doc.n;ls['pg:'+cur.id]=i;ls['ts:'+cur.id]=Date.now();if(doc.n>1&&last===doc.n-1)ls['rd:'+cur.id]='1';
- for(const[k,v]of urls)if(k<i-3||k>i+4){urls.delete(k);v.then(URL.revokeObjectURL)}
- [i+(spread?2:1),i+(spread?3:2),i-1,i-2].forEach(k=>{if(k>=0&&k<doc.n&&!urls.has(k))load(k).catch(()=>urls.delete(k))})}
+ for(const[k,v]of urls)if(k<i-3||k>i+4){urls.delete(k);v.then(u=>{decoded.delete(u);URL.revokeObjectURL(u)})}
+ const dec=new Set(spread?[i+2,i+3,i-1]:[i+1,i-1]);[i+(spread?2:1),i+(spread?3:2),i-1,i-2,i+(spread?4:2)].forEach(k=>{if(k>=0&&k<doc.n)load(k).then(u=>{if(dec.has(k))predecode(u)}).catch(()=>urls.delete(k))})}
 const nxt=()=>show(spread?(pi===0?1:pi+2):pi+1),prv=()=>show(spread?(pi<=1?0:pi-2):pi-1);
 function closeRd(fromPop){if(rd.hidden)return;rd.hidden=true;rdState(false);doc=null;cur=null;tok++;pg.removeAttribute('src');urls.clear();if(document.fullscreenElement)document.exitFullscreen();if(!fromPop&&history.state?.r)history.back();render()}
 function navPop(e){if(!rd.hidden){closeRd(true);return}const f=(e.state&&e.state.f)||'';if(f!==cwd){cwd=f;lim=1e9;scrollTo(0,0);render()}}
@@ -344,13 +351,28 @@ addEventListener('keydown',e=>{if(rd.hidden)return;const k=e.key;
  else if(k==='Home')show(0);else if(k==='End')show(1e9);else if(k==='+'||k==='=')zoom(S*1.3);else if(k==='-')zoom(S/1.3);
  else if(k==='0')zoom(1);else if(k==='Escape')closeRd();else return;e.preventDefault()});
 stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoom(S*Math.exp(-e.deltaY/300),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)},{passive:false});
+let drag=null,settling=false;const nb=$('#nb'),nb1=$('#nb1'),nb2=$('#nb2');
+const nIdx=()=>spread?(pi===0?1:pi+2):pi+1,pIdx=()=>spread?(pi<=1?0:pi-2):pi-1;
+const edge=side=>{if(!doc)return -1;const k=side==='next'?nIdx():pIdx();return k>=0&&k<doc.n&&lft(k)!==pi?lft(k):-1};
+async function fillNb(ti){const two=spread&&ti>0&&ti+1<doc.n;try{const u=await load(ti),u2=two?await load(ti+1):null;if(!drag||drag.ti!==ti)return;nb1.src=u;nb2.hidden=!two;if(two)nb2.src=u2;nb.classList.toggle('sp',two)}catch(e){}}
+function dragStart(dx){const W=stage.clientWidth,side=(dx<0)!==rtl?'next':'prev',ti=edge(side),t0=drag?drag.t0:Date.now();
+ drag={W,ti,neg:dx<0,dx:0,t0};pw.style.transition='none';nb.style.transition='none';
+ if(ti>=0){nb.style.flexDirection=rtl?'row-reverse':'';nb.style.transform='translate('+(dx<0?W:-W)+'px,0)';nb.hidden=false;fillNb(ti)}else nb.hidden=true}
+function dragMove(dx){if((dx<0)!==drag.neg)dragStart(dx);const D=drag,d=D.ti>=0?dx:dx*0.25;pw.style.transform='translate('+d+'px,0)';
+ if(D.ti>=0)nb.style.transform='translate('+(d+(dx<0?D.W:-D.W))+'px,0)';D.dx=dx}
+function dragEnd(commit){const D=drag;drag=null;settling=true;const W=D.W,dx=D.dx,v=Math.abs(dx)/Math.max(1,Date.now()-D.t0),go=commit!==false&&D.ti>=0&&(Math.abs(dx)>W*0.25||(v>0.45&&Math.abs(dx)>40)),tr='transform .22s ease-out';
+ pw.style.transition=tr;nb.style.transition=tr;
+ if(go){pw.style.transform='translate('+(dx<0?-W:W)+'px,0)';nb.style.transform='translate(0,0)';
+  setTimeout(async()=>{skipAnim=true;pw.style.transition='none';try{await show(D.ti)}catch(e){}skipAnim=false;nb.hidden=true;nb.style.transition='none';settling=false},230)}
+ else{pw.style.transform='translate(0,0)';if(D.ti>=0)nb.style.transform='translate('+(dx<0?W:-W)+'px,0)';
+  setTimeout(()=>{nb.hidden=true;pw.style.transition='none';nb.style.transition='none';settling=false},230)}}
 const P=new Map();let g,lastTap=0,tapT;const dist=()=>{const a=[...P.values()];return a.length>1?Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]):0};
 const mid=()=>{const r=stage.getBoundingClientRect(),a=[...P.values()];return[a.reduce((s,p)=>s+p[0],0)/a.length-r.left-r.width/2,a.reduce((s,p)=>s+p[1],0)/a.length-r.top-r.height/2]};
 const base=e=>g={x:e.clientX,y:e.clientY,t:Date.now(),X,Y,S,d:dist(),mv:0,m:mid()};
-stage.onpointerdown=e=>{pw.style.transition='none';stage.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);base(e)};
-stage.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const dx=e.clientX-g.x,dy=e.clientY-g.y;g.mv=Math.max(g.mv,Math.hypot(dx,dy));
+stage.onpointerdown=e=>{if(settling)return;pw.style.transition='none';stage.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);base(e)};
+stage.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const dx=e.clientX-g.x,dy=e.clientY-g.y;g.mv=Math.max(g.mv,Math.hypot(dx,dy));if(P.size>1&&drag){dragEnd(false);return}if(anim&&S===1&&P.size===1&&doc){if(!drag&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.2)dragStart(dx);if(drag){dragMove(dx);return}}
  if(P.size>1&&g.d){const n=Math.max(1,Math.min(6,g.S*dist()/g.d)),m=mid();X=m[0]-(g.m[0]-g.X)*n/g.S;Y=m[1]-(g.m[1]-g.Y)*n/g.S;S=n;clamp();apply()}else if(S>1&&P.size===1){X=g.X+dx;Y=g.Y+dy;clamp();apply()}};
-stage.onpointerup=stage.onpointercancel=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);
+stage.onpointerup=stage.onpointercancel=e=>{if(!P.has(e.pointerId))return;const was=P.size;P.delete(e.pointerId);if(drag){dragEnd();return}
  if(was>1){const r=[...P.entries()][0];if(r)base({clientX:r[1][0],clientY:r[1][1]});g.mv=99;return}
  const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(g.mv<10&&Date.now()-g.t<300){const now=Date.now(),r=stage.getBoundingClientRect(),cx=e.clientX-r.left-r.width/2,cy=e.clientY-r.top-r.height/2;
@@ -414,7 +436,7 @@ $('#sd').onclick=()=>{const ids=new Set(sel);selF.forEach(p=>lib.forEach(m=>{if(
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!pop.hidden)hidePop();else if(sel&&rd.hidden){sel=selF=null;selUI()}});
 pg.onerror=pg2.onerror=()=>toast('This page could not be displayed (unsupported image type?)',4000);
 function rdState(o){document.documentElement.classList.toggle('rdopen',o);const t=$('meta[name=theme-color]');if(t)t.content=o?'#000000':'#111318'}
-const optLabels=()=>{$('#sp').textContent=spread?'📖 2 pages':'📄 1 page';$('#sp').classList.toggle('on',spread);$('#rt').textContent=rtl?'⇠ Right→left':'⇢ Left→right';$('#rt').classList.toggle('on',rtl);$('#an').textContent=anim?'✨ Page turn: on':'✨ Page turn: off';$('#an').classList.toggle('on',anim);pw.style.flexDirection=rtl?'row-reverse':'';$('#sl').style.direction=rtl?'rtl':''};optLabels();
+const optLabels=()=>{$('#sp').textContent=spread?'📖 2 pages':'📄 1 page';$('#sp').classList.toggle('on',spread);$('#rt').textContent=rtl?'⇠ Right→left':'⇢ Left→right';$('#rt').classList.toggle('on',rtl);$('#an').textContent=anim?'Page turn: on':'Page turn: off';$('#an').classList.toggle('on',anim);pw.style.flexDirection=rtl?'row-reverse':'';$('#sl').style.direction=rtl?'rtl':''};optLabels();
 $('#sp').onclick=()=>{spread=!spread;ls.spread=spread?'1':'0';optLabels();if(doc)show(pi)};
 $('#rt').onclick=()=>{rtl=!rtl;ls.rtl=rtl?'1':'0';optLabels()};
 $('#an').onclick=()=>{anim=!anim;ls.anim=anim?'1':'0';optLabels()};
