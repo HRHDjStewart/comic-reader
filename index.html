@@ -107,13 +107,18 @@ async function loadRar(){if(rarLib)return rarLib;const base='https://cdn.jsdeliv
 const isImg=d=>!!d&&d.length>11&&((d[0]===0xFF&&d[1]===0xD8)||(d[0]===0x89&&d[1]===0x50)||(d[0]===0x47&&d[1]===0x49)||(d[0]===0x42&&d[1]===0x4D)||(d[0]===0x52&&d[1]===0x49&&d[8]===0x57)||(d[4]===0x66&&d[5]===0x74&&d[6]===0x79&&d[7]===0x70));
 const hex6=d=>d?[...d.slice(0,6)].map(x=>x.toString(16).padStart(2,'0')).join(' '):'no data';
 async function openRar(buf){const{mod,wasm}=await loadRar();
- const ex=await mod.createExtractorFromData({wasmBinary:wasm,data:new Uint8Array(buf)});
+ const create=()=>mod.createExtractorFromData({wasmBinary:wasm,data:new Uint8Array(buf)});
+ let ex=await create();
  const names=[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory&&IMG.test(h.name)&&!/__MACOSX|\/\./.test(h.name)).map(h=>h.name).sort(nat);
  if(!names.length)throw Error('no images found');
  const bytesOf=f=>{const e=f&&f.extraction,d=e instanceof Uint8Array?e:(e&&e.data instanceof Uint8Array?e.data:(f&&f.data instanceof Uint8Array?f.data:null));return d?d.slice():null};
- const one=i=>{const r=ex.extract({files:[names[i]]});for(const f of (r.files||r))return bytesOf(f);return null};
- let all=null;const full=()=>{if(!all){all=new Map();const r=ex.extract({files:names});for(const f of (r.files||r)){const d=bytesOf(f);if(d&&f.fileHeader)all.set(f.fileHeader.name,d)}}return all};
- return{n:names.length,get:async i=>{let d=one(i);if(!isImg(d))d=full().get(names[i])||d;if(!isImg(d))throw Error('RAR page is not an image (starts '+hex6(d)+', '+(d?d.length:0)+' bytes)');return new Blob([d],{type:mimeOf(names[i])})}}}
+ const eat=r=>{let out=null;for(const f of (r.files||r)){if(out===null)out=bytesOf(f)}return out};
+ let all=null;const full=()=>{if(!all){const m=new Map(),r=ex.extract({files:names});for(const f of (r.files||r)){const d=bytesOf(f);if(d&&f.fileHeader)m.set(f.fileHeader.name,d)}all=m}return all};
+ const page=async i=>{let d;try{d=eat(ex.extract({files:[names[i]]}))}catch(e){ex=await create();d=eat(ex.extract({files:[names[i]]}))}
+  if(!isImg(d)){try{d=full().get(names[i])||d}catch(e){ex=await create();all=null;d=full().get(names[i])||d}}
+  if(!isImg(d))throw Error('RAR page is not an image (starts '+hex6(d)+', '+(d?d.length:0)+' bytes)');return new Blob([d],{type:mimeOf(names[i])})};
+ let chain=Promise.resolve();
+ return{n:names.length,get:i=>{const p=chain.then(()=>page(i));chain=p.catch(()=>{});return p}}}
 async function openDoc(type,blobs){
  if(type==='img')return{n:blobs.length,get:async i=>blobs[i]};
  const b=blobs[0];
@@ -158,7 +163,7 @@ async function ingest(files,usb,fo,keep){if(usb){const c=scanUSB(files,fo);if(!c
 }
 // library
 let lib=[];const covers=new Map();
-const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&(p>0||!!ls['ts:'+m.id]),pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
+const stt=m=>{const p=+ls['pg:'+m.id]||0,r=ls['rd:'+m.id]==='1';return{p,r,on:!r&&p>0,pct:r?100:(m.n>1?Math.round(p/(m.n-1)*100):0)}};
 const cardH=m=>{if(m.cover&&!covers.has(m.id))covers.set(m.id,URL.createObjectURL(m.cover));const s=stt(m),sub=s.r?'✓ Read':s.on?(m.n?`Page ${s.p+1} of ${m.n} · ${s.pct}%`:'In progress'):'Not started';
  return`<div class="card${m.usb&&!linked(m)?' off':''}${s.r?' done':''}${sel&&sel.has(m.id)?' sel':''}" data-id="${esc(m.id)}"><div class="cv">${m.cover?`<img src="${covers.get(m.id)}" loading="lazy" alt="">`:`<div class="ph">${esc(m.name)}</div>`}${s.r?'<span class="rb">✓ Read</span>':s.on?`<span class="rb ip">▶ Page ${s.p+1}</span>`:''}<span class="ck">✓</span></div>${m.usb&&!linked(m)?'<span class="bd">↻ Tap Scan</span>':''}<b>${esc(m.name)}</b><div class="pr"><i style="width:${s.pct}%"></i></div><small class="sb">${sub}</small></div>`};
 const COVER_V=23;
@@ -245,7 +250,7 @@ function render(){banner();
   h+=sec('READING NOW',now.length,now.length?`<div class="grid">${now.map(cardH).join('')}</div>`:hint('Nothing in progress. Open a comic and it will show up here.'));
   h+=sec('UNREAD COMICS',L.length,L.length?grid(L):hint(lib.length?'No unread comics here.':'Your library is empty. Tap <b>Browse</b> and choose your Comics folder. The app scans it and every subfolder. (PDF, CBZ, CBR if ZIP-based, ZIP, JPG, PNG, WebP, GIF)'));
   h+=sec('READ COMICS',done.length,done.length?grid(done):hint('No finished comics yet. Press and hold a comic to mark it as read.'))}
- if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several. · v23</p>`;
+ if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several. · v25</p>`;
  $('#main').innerHTML=h}
 function goUp(){if(history.state&&history.state.f){history.back();return}const par=cwd.split(SEP).slice(0,-1).join(SEP);cwd=par.length<=homeP.length?'':par;lim=1e9;scrollTo(0,0);render()}
 $('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset.x;
@@ -345,7 +350,7 @@ function closeRd(fromPop){if(rd.hidden)return;rd.hidden=true;rdState(false);doc=
 function navPop(e){if(!rd.hidden){closeRd(true);return}const f=(e.state&&e.state.f)||'';if(f!==cwd){cwd=f;lim=1e9;scrollTo(0,0);render()}}
 addEventListener('popstate',navPop);
 $('#back').onclick=()=>closeRd();
-$('#sl').oninput=e=>show(+e.target.value-1);
+let slT;$('#sl').oninput=e=>{const v=+e.target.value;$('#pn').textContent=v+' / '+doc.n;clearTimeout(slT);slT=setTimeout(()=>show(v-1),140)};
 addEventListener('keydown',e=>{if(rd.hidden)return;const k=e.key;
  const fw=rtl?'ArrowLeft':'ArrowRight',bw=rtl?'ArrowRight':'ArrowLeft';if(k===fw||k==='PageDown'||k===' ')nxt();else if(k===bw||k==='PageUp')prv();
  else if(k==='Home')show(0);else if(k==='End')show(1e9);else if(k==='+'||k==='=')zoom(S*1.3);else if(k==='-')zoom(S/1.3);
@@ -459,6 +464,6 @@ document.addEventListener('gesturestart',e=>e.preventDefault());navigator.storag
 // PWA
 let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inst').hidden=false});
 $('#inst').onclick=async()=>{ip?.prompt();ip=null;$('#inst').hidden=true};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){const hadCtl=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&!rl&&rd.hidden){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}
 idb('m','readonly',s=>s.getAll()).then(r=>{lib=r;render();refreshRoot()});
 </script></body></html>
