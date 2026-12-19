@@ -134,17 +134,18 @@ async function rarCover(b,maxFull){const{mod,wasm}=await loadRar();const sizes=[
    let d=null;try{const r=ex.extract({files:[first]});for(const f of (r.files||r)){if(d===null)d=rarBytes(f)}}catch(e){}
    if(isImg(d))return new Blob([d],{type:mimeOf(first)})}catch(e){}}
  return null}
+function chunked(b){let buf=null,bs=0,be=0;return async(o,l,hint)=>{if(buf&&o>=bs&&o+l<=be)return buf.subarray(o-bs,o-bs+l);const e=Math.min(b.size,o+Math.max(l,hint||2097152));buf=new Uint8Array(await b.slice(o,e).arrayBuffer());bs=o;be=o+buf.length;return buf.subarray(0,Math.min(l,buf.length))}}
 async function rarIndex(b){
- const rd=async(o,l)=>new Uint8Array(await b.slice(o,Math.min(b.size,o+l)).arrayBuffer());
+ const rd=chunked(b);
  const u16=(a,p)=>a[p]|a[p+1]<<8,u32=(a,p)=>(a[p]|a[p+1]<<8|a[p+2]<<16|a[p+3]<<24)>>>0;
  const vint=(a,p)=>{let v=0,m=1,n=0;for(;;){if(p+n>=a.length)throw Error('rar short');const x=a[p+n++];v+=(x&127)*m;m*=128;if(!(x&128))return[v,n];if(n>9)throw Error('rar vint')}};
  const dec=u=>{try{return new TextDecoder().decode(u)}catch(e){return ''}};
  const h0=await rd(0,8),S5=[0x52,0x61,0x72,0x21,0x1A,0x07,0x01,0x00],S4=[0x52,0x61,0x72,0x21,0x1A,0x07,0x00];
  const v5=S5.every((v,i)=>h0[i]===v),v4=!v5&&S4.every((v,i)=>h0[i]===v);if(!v5&&!v4)throw Error('not rar');
- const sigLen=v5?8:7,sig=h0.slice(0,sigLen);let pos=sigLen,main=null;const files=[];
+ const sigLen=v5?8:7,sig=h0.slice(0,sigLen);let pos=sigLen,main=null,hint=2097152,sumT=0;const files=[];
  while(pos<b.size&&files.length<50000){
-  const a=await rd(pos,512);if(a.length<7)break;let total=0;
-  if(v5){let p=4,n;const[hs,n1]=vint(a,p);const t4=4+n1+hs;const h=a.length>=t4?a.subarray(4+n1,t4):await rd(pos+4+n1,hs);
+  const a=await rd(pos,512,hint);if(a.length<7)break;let total=0;
+  if(v5){let p=4,n;const[hs,n1]=vint(a,p);const t4=4+n1+hs;const h=a.length>=t4?a.subarray(4+n1,t4):(await rd(pos+4+n1,hs)).slice();
    let q=0,t,f,extra=0,data=0;[t,n]=vint(h,q);q+=n;[f,n]=vint(h,q);q+=n;if(f&1){[extra,n]=vint(h,q);q+=n}if(f&2){[data,n]=vint(h,q);q+=n}
    total=t4+data;
    if(t===4)throw Error('rar headers encrypted');
@@ -155,26 +156,31 @@ async function rarIndex(b){
    else if(t===5)break}
   else{const t=a[2],f=u16(a,3),sz=u16(a,5);if(sz<7)break;total=sz+((f&0x8000)&&t!==0x74?u32(a,7):0);
    if(t===0x73){if(f&0x0001||f&0x0008||f&0x0080)throw Error('rar solid, volume or encrypted');main={start:pos,len:sz}}
-   else if(t===0x74){const h=a.length>=sz?a:await rd(pos,sz),pack=u32(h,7)+(f&0x100?u32(h,32)*4294967296:0);total=sz+pack;
+   else if(t===0x74){const h=a.length>=sz?a:(await rd(pos,sz)).slice(),pack=u32(h,7)+(f&0x100?u32(h,32)*4294967296:0);total=sz+pack;
     if(f&0x0004)throw Error('rar encrypted');if(f&0x0010)throw Error('rar solid');
     const nsz=u16(h,26),no=32+(f&0x100?8:0);let nb=h.subarray(no,no+nsz);if(f&0x200){const z=nb.indexOf(0);if(z>=0)nb=nb.subarray(0,z)}
     if((f&0xE0)!==0xE0)files.push({name:dec(nb),start:pos,len:total})}
    else if(t===0x7B)break}
-  if(!(total>0))break;pos+=total}
+  if(!(total>0))break;sumT+=total;const avg=sumT/(files.length||1);hint=avg>3e6?65536:Math.min(16e6,Math.max(2097152,Math.round(avg*8)));pos+=total;if(window.__rarProg&&files.length%8===0)window.__rarProg(Math.min(1,pos/b.size))}
  if(!main)throw Error('rar no main header');
+ const mb=(await rd(main.start,main.len)).slice(),head=new Uint8Array(sig.length+mb.length);head.set(sig,0);head.set(mb,sig.length);
  const entries=files.filter(f=>IMG.test(f.name)&&!/__MACOSX|\/\./.test(f.name)).sort((x,y)=>nat(x.name,y.name));
- if(!entries.length)throw Error('rar no images');return{sig,main,entries}}
+ if(!entries.length)throw Error('rar no images');return{head,entries}}
 function rarRandom(blob,idx,mod,wasm){
- const head=new Blob([idx.sig,blob.slice(idx.main.start,idx.main.start+idx.main.len)]);
- const page=async i=>{const e=idx.entries[i],part=new Blob([head,blob.slice(e.start,e.start+e.len)]);
+ const done=new Map();let chain=Promise.resolve();
+ const run=async i=>{const grp=[];for(let k=i;k<Math.min(idx.entries.length,i+3);k++)grp.push(k);
+  const part=new Blob([idx.head,...grp.map(k=>blob.slice(idx.entries[k].start,idx.entries[k].start+idx.entries[k].len))]);
   const ex=await mod.createExtractorFromData({wasmBinary:wasm,data:new Uint8Array(await part.arrayBuffer())});
   const hs=[...ex.getFileList().fileHeaders].filter(h=>!h.flags.directory);if(!hs.length)throw Error('rar page header missing');
-  let d=null;const r=ex.extract({files:[hs[0].name]});for(const f of (r.files||r)){if(d===null)d=rarBytes(f)}
-  if(!isImg(d))throw Error('RAR page is not an image (starts '+hex6(d)+')');return new Blob([d],{type:mimeOf(e.name)})};
- let chain=Promise.resolve();return{n:idx.entries.length,get:i=>{const p=chain.then(()=>page(i));chain=p.catch(()=>{});return p}}}
-async function openRar(blob){const{mod,wasm}=await loadRar();
- try{const idx=await rarIndex(blob),doc=rarRandom(blob,idx,mod,wasm);await doc.get(0);return doc}catch(e){if(isMem(e))throw e}
- return rarWhole(blob,mod,wasm)}
+  const names=hs.map(h=>h.name),dup=new Set(names).size!==names.length,out=[];
+  const r=ex.extract({files:dup?[hs[0].name]:names});for(const f of (r.files||r))out.push(rarBytes(f));
+  const res=new Map();out.forEach((d,j)=>{if(isImg(d)&&grp[j]!==undefined)res.set(grp[j],new Blob([d],{type:mimeOf(idx.entries[grp[j]].name)}))});
+  if(!res.has(i))throw Error('RAR page is not an image (starts '+hex6(out[0])+')');return res};
+ return{n:idx.entries.length,get:i=>{const p=chain.then(async()=>{if(done.has(i))return done.get(i);const res=await run(i);for(const[k,v]of res)done.set(k,v);while(done.size>9)done.delete(done.keys().next().value);return res.get(i)});chain=p.catch(()=>{});return p}}}
+async function openRar(blob){const{mod,wasm}=await loadRar();const small=blob.size<80e6;let err=null;
+ if(small){try{return await rarWhole(blob,mod,wasm)}catch(e){err=e}}
+ try{const idx=await rarIndex(blob),doc=rarRandom(blob,idx,mod,wasm);await doc.get(0);return doc}catch(e){err=e;if(isMem(e))throw e}
+ if(!small)return rarWhole(blob,mod,wasm);throw err}
 async function openDoc(type,blobs){
  if(type==='img')return{n:blobs.length,get:async i=>blobs[i]};
  const b=blobs[0];
@@ -316,7 +322,7 @@ function render(){banner();
   h+=sec('READING NOW',items.length,items.length?`<div class="grid">${items.map(x=>x.m?cardH(x.m):folderH(x.n)).join('')}</div>`:hint('Nothing in progress. Open a comic and it will show up here.'));
   h+=sec('UNREAD COMICS',L.length,L.length?grid(L):hint(lib.length?'No unread comics here.':'Your library is empty. Tap <b>Browse</b> and choose your Comics folder. The app scans it and every subfolder. (PDF, CBZ, CBR if ZIP-based, ZIP, JPG, PNG, WebP, GIF)'));
   h+=sec('READ COMICS',done.length,done.length?grid(done):hint('No finished comics yet. Press and hold a comic to mark it as read.'))}
- if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several. · v33</p>`;
+ if(lib.length)h+=`<p class="mu" style="text-align:center;font-size:12px">Press and hold (or right-click) a comic or folder to mark it read, delete it, or select several. · v34</p>`;
  $('#main').innerHTML=h}
 function goUp(){if(history.state&&history.state.f){history.back();return}const par=cwd.split(SEP).slice(0,-1).join(SEP);scrollMem[cwd]=window.scrollY;cwd=par.length<=homeP.length?'':par;lim=1e9;render();restoreY(scrollMem[cwd]||0)}
 $('#main').onclick=async e=>{if(lpDone){lpDone=0;return}const x=e.target.dataset.x;
@@ -416,6 +422,7 @@ async function openComic(id){rdY=window.scrollY;const m=lib.find(x=>x.id===id);i
   if(gone||unread||deny)render();
   toast(deny?'Allow access to your Comics folder to open this comic.':gone?'File not found. It may have been moved, renamed or deleted. Tap ↻ Scan to update your library.':unread?'Cannot read this file ('+nm+'). Tap it again, or tap ↻ Scan to refresh the library.':mem?'Not enough memory to open this comic'+(m.size?' ('+Math.round(m.size/1e6)+' MB)':'')+'. Close other apps and try again. ['+msg.slice(0,50)+']':'Cannot open: '+msg,7000);closeRd(true)}}
 const decoded=new Map();let ldT,skipAnim=false;
+window.__rarProg=p=>{const l=$('#ld');if(l&&!l.hidden)l.textContent='Loading… reading comic ('+Math.round(p*100)+'%)'};
 function freeUrls(){for(const v of urls.values())v.then(u=>URL.revokeObjectURL(u)).catch(()=>{});urls.clear();decoded.clear()}
 function predecode(u){let d=decoded.get(u);if(!d){const im=new Image();im.src=u;d={im,p:im.decode().catch(()=>{})};decoded.set(u,d);if(decoded.size>6)decoded.delete(decoded.keys().next().value)}return d}
 async function load(i){if(!urls.has(i))urls.set(i,doc.get(i).then(b=>URL.createObjectURL(b)));return urls.get(i)}
